@@ -1,64 +1,25 @@
-const STORAGE_KEY = "dbo_incidents_demo_v2";
+const STORAGE_KEY = "dbo_incidents_demo_v3";
 
-const INCIDENT_TYPES = [
-    { id: "availability", name: "Недоступность сервиса" },
-    { id: "degradation", name: "Деградация производительности" },
-    { id: "functional", name: "Функциональный сбой" },
-    { id: "user_error", name: "Ошибка клиента" }
-];
+// --- Справочники (могут дополняться через UI) ---
 
-const PRIORITIES = [
-    { id: "p1", name: "P1 — критический", slaHours: 4 },
-    { id: "p2", name: "P2 — высокий", slaHours: 8 },
-    { id: "p3", name: "P3 — средний", slaHours: 24 },
-    { id: "p4", name: "P4 — низкий", slaHours: 72 }
-];
+const INCIDENT_TYPES = [    { id: "availability", name: "Недоступность сервиса" },    { id: "degradation", name: "Деградация производительности" },    { id: "functional", name: "Функциональный сбой" },    { id: "user_error", name: "Ошибка клиента" }];
 
-const STATUSES = [
-    { id: "new", name: "Новый" },
-    { id: "in_progress", name: "В работе" },
-    { id: "waiting_client", name: "Ожидает клиента" },
-    { id: "waiting_dev", name: "Ожидает разработчика" },
-    { id: "resolved", name: "Решён" },
-    { id: "closed", name: "Закрыт" }
-];
+const PRIORITIES = [    { id: "p1", name: "P1 — критический", slaHours: 4 },    { id: "p2", name: "P2 — высокий", slaHours: 8 },    { id: "p3", name: "P3 — средний", slaHours: 24 },    { id: "p4", name: "P4 — низкий", slaHours: 72 }];
 
-const CHANNELS = [
-    { id: "call", name: "Контакт-центр" },
-    { id: "chatbot", name: "Чат-бот" },
-    { id: "monitoring", name: "Мониторинг" },
-    { id: "email", name: "E-mail" },
-    { id: "lk", name: "Личный кабинет" }
-];
+const STATUSES = [    { id: "new", name: "Новый" },    { id: "in_progress", name: "В работе" },    { id: "waiting_client", name: "Ожидает клиента" },    { id: "waiting_dev", name: "Ожидает разработчика" },    { id: "resolved", name: "Решён" },    { id: "closed", name: "Закрыт" }];
 
-const SUPPORT_LINES = [
-    { id: "l1", name: "L1 — Первая линия" },
-    { id: "l2", name: "L2 — Вторая линия" },
-    { id: "l3", name: "L3 — Третья линия" },
-    { id: "vendor", name: "Вендор" }
-];
+const CHANNELS = [    { id: "call", name: "Контакт-центр" },    { id: "chatbot", name: "Чат-бот" },    { id: "monitoring", name: "Мониторинг" },    { id: "email", name: "E-mail" },    { id: "lk", name: "Личный кабинет" }];
+
+const SUPPORT_LINES = [    { id: "l1", name: "L1 — Первая линия" },    { id: "l2", name: "L2 — Вторая линия" },    { id: "l3", name: "L3 — Третья линия" },    { id: "vendor", name: "Вендор" }];
 
 function generateId() {
     return "id_" + Math.random().toString(36).slice(2, 10);
 }
 
+// --- Демоданные ---
+
 function seedDemoData() {
-    const clients = [
-        {
-            id: generateId(),
-            name: "ООО «Альфа-Трейд»",
-            contract: "ДБО-001/2025",
-            inn: "7701000000",
-            segment: "МСП"
-        },
-        {
-            id: generateId(),
-            name: "АО «ТехноСфера»",
-            contract: "ДБО-045/2025",
-            inn: "7812000000",
-            segment: "Крупный бизнес"
-        }
-    ];
+    const clients = [        {            id: generateId(),            name: "ООО «Альфа-Трейд»",            contract: "ДБО-001/2025",            inn: "7701000000",            segment: "МСП"        },        {            id: generateId(),            name: "АО «ТехноСфера»",            contract: "ДБО-045/2025",            inn: "7812000000",            segment: "Крупный бизнес"        }    ];
 
     const now = new Date();
     function dtOffset(h) {
@@ -67,10 +28,7 @@ function seedDemoData() {
         return d.toISOString().slice(0, 16);
     }
 
-    const incidents = [
-        {
-            id: generateId(),
-            clientId: clients[0].id,
+    const incidents = [        {            id: generateId(),            clientId: clients[0].id,
             created: dtOffset(-30),
             closed: dtOffset(-26),
             channelId: "monitoring",
@@ -115,25 +73,80 @@ function seedDemoData() {
     return { clients, incidents };
 }
 
+// --- Состояние приложения ---
+
+let state = {
+    clients: [],
+    incidents: []
+};
+
+// загружаем состояние + содержимое справочников
 function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return seedDemoData();
-    try { return JSON.parse(raw); } catch { return seedDemoData(); }
+    if (!raw) {
+        state = seedDemoData();
+        return;
+    }
+    try {
+        const parsed = JSON.parse(raw);
+        state.clients = parsed.clients || [];
+        state.incidents = parsed.incidents || [];
+
+        if (Array.isArray(parsed.incidentTypes)) {
+            INCIDENT_TYPES.splice(0, INCIDENT_TYPES.length, ...parsed.incidentTypes);
+        }
+        if (Array.isArray(parsed.statuses)) {
+            STATUSES.splice(0, STATUSES.length, ...parsed.statuses);
+        }
+        if (Array.isArray(parsed.priorities)) {
+            PRIORITIES.splice(0, PRIORITIES.length, ...parsed.priorities);
+        }
+        if (Array.isArray(parsed.supportLines)) {
+            SUPPORT_LINES.splice(0, SUPPORT_LINES.length, ...parsed.supportLines);
+        }
+    } catch (e) {
+        console.error("Ошибка чтения данных, создаём демо:", e);
+        state = seedDemoData();
+    }
 }
 
-let state = loadState();
+function saveState() {
+    const payload = {
+        clients: state.clients,
+        incidents: state.incidents,
+        incidentTypes: INCIDENT_TYPES,
+        statuses: STATUSES,
+        priorities: PRIORITIES,
+        supportLines: SUPPORT_LINES
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+}
+
+function resetData() {
+    if (!confirm("Сбросить демо-данные и перезаполнить приложение примером?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = seedDemoData();
+    renderAll();
+}
+
+// --- DOM-переменные ---
 
 let views, navButtons;
 let incidentsTableBody, incidentsEmpty;
 let clientsTableBody, clientsEmpty;
 let filterFrom, filterTo, filterStatus, filterPriority;
-let incidentModal, clientModal;
-let incidentForm, clientForm;
+
+let incidentModal, clientModal, incidentTypeModal;
+let incidentForm, clientForm, incidentTypeForm;
+
+let incidentTypesTableBody, statusesTableBody, prioritiesTableBody, supportLinesTableBody;
+
 let chartByType, chartSla;
 let chartTypeEmpty, chartSlaEmpty;
 
 document.addEventListener("DOMContentLoaded", () => {
     cacheDom();
+    loadState();
     initNav();
     initFilters();
     bindEvents();
@@ -156,25 +169,37 @@ function cacheDom() {
 
     incidentModal = document.getElementById("incidentModal");
     clientModal = document.getElementById("clientModal");
+    incidentTypeModal = document.getElementById("incidentTypeModal");
 
     incidentForm = document.getElementById("incidentForm");
     clientForm = document.getElementById("clientForm");
+    incidentTypeForm = document.getElementById("incidentTypeForm");
+
+    incidentTypesTableBody = document.getElementById("incidentTypesTableBody");
+    statusesTableBody = document.getElementById("statusesTableBody");
+    prioritiesTableBody = document.getElementById("prioritiesTableBody");
+    supportLinesTableBody = document.getElementById("supportLinesTableBody");
 
     chartTypeEmpty = document.getElementById("chartTypeEmpty");
     chartSlaEmpty = document.getElementById("chartSlaEmpty");
 }
 
+// --- Навигация ---
+
 function initNav() {
     navButtons.forEach(btn => {
         btn.addEventListener("click", () => {
             const viewId = btn.dataset.view;
-            navButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
+            if (!viewId) return;
             views.forEach(v => v.classList.remove("active"));
+            navButtons.forEach(b => b.classList.remove("active"));
             document.getElementById(viewId).classList.add("active");
+            btn.classList.add("active");
         });
     });
 }
+
+// --- Фильтры ---
 
 function initFilters() {
     STATUSES.forEach(st => {
@@ -191,60 +216,261 @@ function initFilters() {
     });
 }
 
+// --- Привязка событий ---
+
 function bindEvents() {
-    document.getElementById("btnNewIncident").addEventListener("click", () => openIncidentModal());
-    document.getElementById("btnNewClient").addEventListener("click", () => openClientModal());
-    document.getElementById("btnResetData").addEventListener("click", resetData);
+    document.getElementById("btnNewIncident")
+        .addEventListener("click", () => openIncidentModal());
 
-    document.getElementById("btnApplyFilters").addEventListener("click", renderIncidentsTable);
-    document.getElementById("btnResetFilters").addEventListener("click", () => {
-        filterFrom.value = "";
-        filterTo.value = "";
-        filterStatus.value = "";
-        filterPriority.value = "";
-        renderIncidentsTable();
+    document.getElementById("btnNewClient")
+        .addEventListener("click", () => openClientModal());
+
+    document.getElementById("btnResetData")
+        .addEventListener("click", resetData);
+
+    document.getElementById("btnApplyFilters")
+        .addEventListener("click", renderIncidentsTable);
+
+    document.getElementById("btnResetFilters")
+        .addEventListener("click", () => {
+            filterFrom.value = "";
+            filterTo.value = "";
+            filterStatus.value = "";
+            filterPriority.value = "";
+            renderIncidentsTable();
+        });
+
+    // TXT-отчёты
+    const btnSummary = document.getElementById("btnDownloadSummaryTxt");
+    if (btnSummary) {
+        btnSummary.addEventListener("click", downloadSummaryTxt);
+    }
+
+    const btnRegister = document.getElementById("btnDownloadRegisterTxt");
+    if (btnRegister) {
+        btnRegister.addEventListener("click", downloadRegisterTxt);
+    }
+
+    // модалки: инцидент
+    document.querySelectorAll("[data-close='incidentModal']").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(incidentModal));
+    });
+    incidentModal.addEventListener("click", e => {
+        if (e.target === incidentModal) closeModal(incidentModal);
     });
 
-    document.querySelectorAll("[data-close='incidentModal']").forEach(el => {
-        el.addEventListener("click", () => closeModal(incidentModal));
+    // модалки: клиент
+    document.querySelectorAll("[data-close='clientModal']").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(clientModal));
     });
-    document.querySelectorAll("[data-close='clientModal']").forEach(el => {
-        el.addEventListener("click", () => closeModal(clientModal));
+    clientModal.addEventListener("click", e => {
+        if (e.target === clientModal) closeModal(clientModal);
     });
 
+    // модалки: тип инцидента
+    document.querySelectorAll("[data-close='incidentTypeModal']").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(incidentTypeModal));
+    });
+    incidentTypeModal.addEventListener("click", e => {
+        if (e.target === incidentTypeModal) closeModal(incidentTypeModal);
+    });
+
+    // формы
     incidentForm.addEventListener("submit", handleIncidentSubmit);
     clientForm.addEventListener("submit", handleClientSubmit);
+    incidentTypeForm.addEventListener("submit", e => {
+        e.preventDefault();
+        saveIncidentType();
+    });
+
+    // кнопка "Добавить тип инцидента"
+    const btnAddType = document.getElementById("btnAddIncidentType");
+    if (btnAddType) {
+        btnAddType.addEventListener("click", () => openIncidentTypeModal());
+    }
 }
 
-function openModal(el) { el.classList.add("active"); }
-function closeModal(el) { el.classList.remove("active"); }
-
-function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function openModal(el) {
+    el.classList.add("active");
 }
 
-function resetData() {
-    if (!confirm("Сбросить демо-данные?")) return;
-    localStorage.removeItem(STORAGE_KEY);
-    state = loadState();
-    renderAll();
+function downloadSummaryTxt() {
+    console.log("downloadSummaryTxt triggered");
+    alert("Download Summary TXT functionality triggered.");
 }
+
+function downloadRegisterTxt() {
+    console.log("downloadRegisterTxt triggered");
+    alert("Download Register TXT functionality triggered.");
+}
+
+function closeModal(el) {
+    el.classList.remove("active");
+}
+
+// --- Рендер всего ---
 
 function renderAll() {
     renderClientsTable();
     renderIncidentsTable();
+    renderDirectories();
     renderCharts();
 }
 
+// --- Справочники (таблицы) ---
+
+function renderDirectories() {
+    renderIncidentTypesTable();
+    renderStatusesTable();
+    renderPrioritiesTable();
+    renderSupportLinesTable();
+}
+
+function renderIncidentTypesTable() {
+    const tbody = incidentTypesTableBody;
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    INCIDENT_TYPES.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${escapeHtml(item.id)}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>
+                <button class="icon-btn" data-edit-type="${escapeHtml(item.id)}">✏️</button>
+                <button class="icon-btn" data-delete-type="${escapeHtml(item.id)}">🗑️</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll("[data-edit-type]").forEach(btn => {
+        btn.addEventListener("click", () => openIncidentTypeModal(btn.getAttribute("data-edit-type")));
+    });
+    tbody.querySelectorAll("[data-delete-type]").forEach(btn => {
+        btn.addEventListener("click", () => deleteIncidentType(btn.getAttribute("data-delete-type")));
+    });
+}
+
+function renderStatusesTable() {
+    const tbody = statusesTableBody;
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    STATUSES.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${escapeHtml(item.id)}</td><td>${escapeHtml(item.name)}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderPrioritiesTable() {
+    const tbody = prioritiesTableBody;
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    PRIORITIES.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${escapeHtml(item.id)}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>${item.slaHours != null ? item.slaHours : ""}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderSupportLinesTable() {
+    const tbody = supportLinesTableBody;
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    SUPPORT_LINES.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${escapeHtml(item.id)}</td><td>${escapeHtml(item.name)}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+// --- Модалка типа инцидента ---
+
+function openIncidentTypeModal(id = null) {
+    const title = document.getElementById("incidentTypeModalTitle");
+    const idInput = document.getElementById("incidentTypeId");
+    const nameInput = document.getElementById("incidentTypeName");
+
+    if (!title || !idInput || !nameInput) return;
+
+    if (id) {
+        title.textContent = "Редактировать тип инцидента";
+        const item = INCIDENT_TYPES.find(x => x.id === id);
+        if (!item) {
+            alert("Тип инцидента не найден.");
+            return;
+        }
+        idInput.value = item.id;
+        nameInput.value = item.name;
+    } else {
+        title.textContent = "Новый тип инцидента";
+        idInput.value = "";
+        nameInput.value = "";
+    }
+
+    openModal(incidentTypeModal);
+}
+
+function saveIncidentType() {
+    const idInput = document.getElementById("incidentTypeId");
+    const nameInput = document.getElementById("incidentTypeName");
+    const id = idInput.value.trim();
+    const name = nameInput.value.trim();
+
+    if (!name) {
+        alert("Введите наименование типа инцидента.");
+        return;
+    }
+
+    if (id) {
+        const idx = INCIDENT_TYPES.findIndex(x => x.id === id);
+        if (idx === -1) {
+            alert("Тип инцидента не найден.");
+            return;
+        }
+        INCIDENT_TYPES[idx].name = name;
+    } else {
+        let newId;
+        do {
+            newId = generateId();
+        } while (INCIDENT_TYPES.some(x => x.id === newId));
+        INCIDENT_TYPES.push({ id: newId, name });
+    }
+
+    saveState();
+    renderIncidentTypesTable();
+    closeModal(incidentTypeModal);
+}
+
+function deleteIncidentType(id) {
+    if (!confirm("Удалить тип инцидента?")) return;
+    const idx = INCIDENT_TYPES.findIndex(x => x.id === id);
+    if (idx === -1) {
+        alert("Тип инцидента не найден.");
+        return;
+    }
+    INCIDENT_TYPES.splice(idx, 1);
+    saveState();
+    renderIncidentTypesTable();
+}
+
 // --- Клиенты ---
+
 function renderClientsTable() {
     const tbody = clientsTableBody;
     tbody.innerHTML = "";
+
     if (!state.clients.length) {
         clientsEmpty.style.display = "block";
         return;
     }
     clientsEmpty.style.display = "none";
+
     state.clients.forEach(c => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -256,58 +482,86 @@ function renderClientsTable() {
         `;
         tbody.appendChild(tr);
     });
+
     tbody.querySelectorAll("[data-edit-client]").forEach(btn => {
         btn.addEventListener("click", () => openClientModal(btn.getAttribute("data-edit-client")));
     });
 }
 
 function openClientModal(clientId = null) {
-    const titleEl = document.getElementById("clientModalTitle");
+    const idInput = document.getElementById("clientId");
+    const nameInput = document.getElementById("clientName");
+    const contractInput = document.getElementById("clientContract");
+    const innInput = document.getElementById("clientInn");
+    const segmentInput = document.getElementById("clientSegment");
+    const title = document.getElementById("clientModalTitle");
+
     if (!clientId) {
-        titleEl.textContent = "Новый клиент";
-        clientForm.reset();
-        document.getElementById("clientId").value = "";
+        title.textContent = "Новый клиент";
+        idInput.value = "";
+        nameInput.value = "";
+        contractInput.value = "";
+        innInput.value = "";
+        segmentInput.value = "";
     } else {
-        titleEl.textContent = "Редактировать клиента";
+        title.textContent = "Редактировать клиента";
         const c = state.clients.find(x => x.id === clientId);
-        if (!c) return;
-        document.getElementById("clientId").value = c.id;
-        document.getElementById("clientName").value = c.name;
-        document.getElementById("clientContract").value = c.contract || "";
-        document.getElementById("clientInn").value = c.inn || "";
-        document.getElementById("clientSegment").value = c.segment || "";
+        if (!c) {
+            alert("Клиент не найден.");
+            return;
+        }
+        idInput.value = c.id;
+        nameInput.value = c.name || "";
+        contractInput.value = c.contract || "";
+        innInput.value = c.inn || "";
+        segmentInput.value = c.segment || "";
     }
+
     openModal(clientModal);
 }
 
 function handleClientSubmit(e) {
     e.preventDefault();
-    const idField = document.getElementById("clientId");
-    const isNew = !idField.value;
-    const id = isNew ? generateId() : idField.value;
+    const idInput = document.getElementById("clientId");
+    const nameInput = document.getElementById("clientName");
+    const contractInput = document.getElementById("clientContract");
+    const innInput = document.getElementById("clientInn");
+    const segmentInput = document.getElementById("clientSegment");
+
+    const isNew = !idInput.value;
+    const id = isNew ? generateId() : idInput.value;
 
     const client = {
         id,
-        name: document.getElementById("clientName").value.trim(),
-        contract: document.getElementById("clientContract").value.trim(),
-        inn: document.getElementById("clientInn").value.trim(),
-        segment: document.getElementById("clientSegment").value.trim()
+        name: nameInput.value.trim(),
+        contract: contractInput.value.trim(),
+        inn: innInput.value.trim(),
+        segment: segmentInput.value.trim()
     };
 
-    if (isNew) state.clients.push(client);
-    else {
+    if (!client.name) {
+        alert("Наименование клиента обязательно.");
+        return;
+    }
+
+    if (isNew) {
+        state.clients.push(client);
+    } else {
         const idx = state.clients.findIndex(c => c.id === id);
         if (idx !== -1) state.clients[idx] = client;
     }
+
     saveState();
     closeModal(clientModal);
     renderClientsTable();
 }
 
 // --- Инциденты ---
+
 function renderIncidentsTable() {
     const tbody = incidentsTableBody;
     tbody.innerHTML = "";
+
     let incidents = [...state.incidents];
 
     const fromVal = filterFrom.value ? new Date(filterFrom.value) : null;
@@ -376,7 +630,14 @@ function renderIncidentsTable() {
 }
 
 function openIncidentModal(incidentId = null) {
-    const titleEl = document.getElementById("incidentModalTitle");
+    if (!state.clients.length) {
+        alert("Сначала добавьте хотя бы одного клиента во вкладке «Клиенты».");
+        return;
+    }
+
+    const title = document.getElementById("incidentModalTitle");
+    const idInput = document.getElementById("incidentId");
+
     const clientSelect = document.getElementById("incidentClient");
     const channelSelect = document.getElementById("incidentChannel");
     const typeSelect = document.getElementById("incidentType");
@@ -384,6 +645,13 @@ function openIncidentModal(incidentId = null) {
     const statusSelect = document.getElementById("incidentStatus");
     const lineSelect = document.getElementById("incidentSupportLine");
 
+    const createdInput = document.getElementById("incidentCreated");
+    const slaInput = document.getElementById("incidentSlaHours");
+    const summaryInput = document.getElementById("incidentSummary");
+    const detailsInput = document.getElementById("incidentDetails");
+    const closedInput = document.getElementById("incidentClosed");
+
+    // Заполнение селектов
     function fillSelect(select, items) {
         select.innerHTML = "";
         items.forEach(item => {
@@ -394,7 +662,15 @@ function openIncidentModal(incidentId = null) {
         });
     }
 
-    fillSelect(clientSelect, state.clients);
+    // клиенты
+    clientSelect.innerHTML = "";
+    state.clients.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        clientSelect.appendChild(opt);
+    });
+
     fillSelect(channelSelect, CHANNELS);
     fillSelect(typeSelect, INCIDENT_TYPES);
     fillSelect(prioritySelect, PRIORITIES);
@@ -404,29 +680,34 @@ function openIncidentModal(incidentId = null) {
     const nowStr = new Date().toISOString().slice(0, 16);
 
     if (!incidentId) {
-        titleEl.textContent = "Новый инцидент";
-        incidentForm.reset();
-        document.getElementById("incidentId").value = "";
-        document.getElementById("incidentCreated").value = nowStr;
-        document.getElementById("incidentStatus").value = "new";
-        document.getElementById("incidentPriority").value = "p1";
-        document.getElementById("incidentSlaHours").value = 4;
+        title.textContent = "Новый инцидент";
+        idInput.value = "";
+        createdInput.value = nowStr;
+        slaInput.value = PRIORITIES[0].slaHours;
+        prioritySelect.value = PRIORITIES[0].id;
+        statusSelect.value = "new";
+        summaryInput.value = "";
+        detailsInput.value = "";
+        closedInput.value = "";
     } else {
-        titleEl.textContent = "Редактировать инцидент";
+        title.textContent = "Редактировать инцидент";
         const inc = state.incidents.find(i => i.id === incidentId);
-        if (!inc) return;
-        document.getElementById("incidentId").value = inc.id;
+        if (!inc) {
+            alert("Инцидент не найден.");
+            return;
+        }
+        idInput.value = inc.id;
         clientSelect.value = inc.clientId;
         channelSelect.value = inc.channelId;
         typeSelect.value = inc.typeId;
         prioritySelect.value = inc.priorityId;
         statusSelect.value = inc.statusId;
         lineSelect.value = inc.supportLineId;
-        document.getElementById("incidentCreated").value = inc.created;
-        document.getElementById("incidentSlaHours").value = inc.slaHours || "";
-        document.getElementById("incidentSummary").value = inc.summary || "";
-        document.getElementById("incidentDetails").value = inc.details || "";
-        document.getElementById("incidentClosed").value = inc.closed || "";
+        createdInput.value = inc.created;
+        slaInput.value = inc.slaHours || "";
+        summaryInput.value = inc.summary || "";
+        detailsInput.value = inc.details || "";
+        closedInput.value = inc.closed || "";
     }
 
     openModal(incidentModal);
@@ -434,40 +715,57 @@ function openIncidentModal(incidentId = null) {
 
 function handleIncidentSubmit(e) {
     e.preventDefault();
-    if (!state.clients.length) {
-        alert("Сначала добавьте клиента во вкладке «Клиенты».");
-        return;
-    }
 
-    const idField = document.getElementById("incidentId");
-    const isNew = !idField.value;
-    const id = isNew ? generateId() : idField.value;
+    const idInput = document.getElementById("incidentId");
+    const clientSelect = document.getElementById("incidentClient");
+    const channelSelect = document.getElementById("incidentChannel");
+    const typeSelect = document.getElementById("incidentType");
+    const prioritySelect = document.getElementById("incidentPriority");
+    const statusSelect = document.getElementById("incidentStatus");
+    const lineSelect = document.getElementById("incidentSupportLine");
+    const createdInput = document.getElementById("incidentCreated");
+    const slaInput = document.getElementById("incidentSlaHours");
+    const summaryInput = document.getElementById("incidentSummary");
+    const detailsInput = document.getElementById("incidentDetails");
+    const closedInput = document.getElementById("incidentClosed");
 
-    const priorityId = document.getElementById("incidentPriority").value;
+    const isNew = !idInput.value;
+    const id = isNew ? generateId() : idInput.value;
+
+    const priorityId = prioritySelect.value;
     const pr = PRIORITIES.find(p => p.id === priorityId);
-    const slaManual = parseInt(document.getElementById("incidentSlaHours").value, 10);
-    const slaHours = Number.isFinite(slaManual) && slaManual > 0 ? slaManual : (pr ? pr.slaHours : null);
+    const slaManual = parseInt(slaInput.value, 10);
+    const slaHours = Number.isFinite(slaManual) && slaManual > 0
+        ? slaManual
+        : (pr ? pr.slaHours : null);
 
     const inc = {
         id,
-        clientId: document.getElementById("incidentClient").value,
-        channelId: document.getElementById("incidentChannel").value,
-        typeId: document.getElementById("incidentType").value,
+        clientId: clientSelect.value,
+        channelId: channelSelect.value,
+        typeId: typeSelect.value,
         priorityId,
-        statusId: document.getElementById("incidentStatus").value,
-        supportLineId: document.getElementById("incidentSupportLine").value,
-        created: document.getElementById("incidentCreated").value,
+        statusId: statusSelect.value,
+        supportLineId: lineSelect.value,
+        created: createdInput.value,
         slaHours,
-        summary: document.getElementById("incidentSummary").value.trim(),
-        details: document.getElementById("incidentDetails").value.trim(),
-        closed: document.getElementById("incidentClosed").value || null
+        summary: summaryInput.value.trim(),
+        details: detailsInput.value.trim(),
+        closed: closedInput.value || null
     };
 
-    if (isNew) state.incidents.push(inc);
-    else {
+    if (!inc.summary) {
+        alert("Краткое описание обязательно.");
+        return;
+    }
+
+    if (isNew) {
+        state.incidents.push(inc);
+    } else {
         const idx = state.incidents.findIndex(i => i.id === id);
         if (idx !== -1) state.incidents[idx] = inc;
     }
+
     saveState();
     closeModal(incidentModal);
     renderIncidentsTable();
@@ -475,6 +773,7 @@ function handleIncidentSubmit(e) {
 }
 
 // --- Отчёты ---
+
 function renderCharts() {
     renderChartByType();
     renderChartSla();
@@ -482,32 +781,42 @@ function renderCharts() {
 
 function renderChartByType() {
     const canvas = document.getElementById("chartByType");
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
+
     const incidents = state.incidents || [];
     if (!incidents.length) {
         chartTypeEmpty.style.display = "block";
         if (chartByType) chartByType.destroy();
         return;
     }
+
     const counts = {};
     incidents.forEach(i => {
         counts[i.typeId] = (counts[i.typeId] || 0) + 1;
     });
+
     const labels = Object.keys(counts).map(id => {
         const t = INCIDENT_TYPES.find(x => x.id === id);
         return t ? t.name : id;
     });
     const data = Object.values(counts);
+
     if (!data.length) {
         chartTypeEmpty.style.display = "block";
         if (chartByType) chartByType.destroy();
         return;
     }
+
     chartTypeEmpty.style.display = "none";
     if (chartByType) chartByType.destroy();
+
     chartByType = new Chart(ctx, {
         type: "pie",
-        data: { labels, datasets: [{ data }] },
+        data: {
+            labels,
+            datasets: [{ data }]
+        },
         options: {
             plugins: {
                 legend: { labels: { color: "#e5e7eb" } }
@@ -518,7 +827,9 @@ function renderChartByType() {
 
 function renderChartSla() {
     const canvas = document.getElementById("chartSla");
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
+
     const incidents = state.incidents || [];
     const closed = incidents.filter(i => i.closed && i.created);
     if (!closed.length) {
@@ -526,8 +837,10 @@ function renderChartSla() {
         if (chartSla) chartSla.destroy();
         return;
     }
+
     let inTime = 0;
     let violated = 0;
+
     closed.forEach(i => {
         const created = toDate(i.created);
         const closedAt = toDate(i.closed);
@@ -538,18 +851,23 @@ function renderChartSla() {
         if (!sla) return;
         if (diffHours <= sla) inTime++; else violated++;
     });
+
     if (!inTime && !violated) {
         chartSlaEmpty.style.display = "block";
         if (chartSla) chartSla.destroy();
         return;
     }
+
     chartSlaEmpty.style.display = "none";
     if (chartSla) chartSla.destroy();
+
     chartSla = new Chart(ctx, {
         type: "bar",
         data: {
             labels: ["В срок", "С нарушением"],
-            datasets: [{ data: [inTime, violated] }]
+            datasets: [{
+                data: [inTime, violated]
+            }]
         },
         options: {
             plugins: { legend: { display: false } },
@@ -562,6 +880,7 @@ function renderChartSla() {
 }
 
 // --- Утилиты ---
+
 function toDate(str) {
     if (!str) return null;
     const d = new Date(str);
@@ -586,4 +905,139 @@ function escapeHtml(str) {
             default: return c;
         }
     });
+}
+function downloadTextFile(filename, content) {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+function downloadSummaryTxt() {
+    const incidents = state.incidents || [];
+    if (!incidents.length) {
+        alert("Нет данных для отчёта: журнал инцидентов пуст.");
+        return;
+    }
+
+    const createdDates = incidents
+        .map(i => toDate(i.created))
+        .filter(d => d);
+    const minDate = createdDates.length ? new Date(Math.min(...createdDates)) : null;
+    const maxDate = createdDates.length ? new Date(Math.max(...createdDates)) : null;
+
+    const total = incidents.length;
+    const closed = incidents.filter(i => i.statusId === "closed" || i.statusId === "resolved").length;
+    const open = total - closed;
+
+    // по типам
+    const byType = {};
+    incidents.forEach(i => {
+        byType[i.typeId] = (byType[i.typeId] || 0) + 1;
+    });
+
+    // по приоритетам
+    const byPriority = {};
+    incidents.forEach(i => {
+        byPriority[i.priorityId] = (byPriority[i.priorityId] || 0) + 1;
+    });
+
+    const lines = [];
+
+    lines.push("ОТЧЁТ ПО ИНЦИДЕНТАМ В СИСТЕМАХ ДБО");
+    lines.push("".padEnd(60, "="));
+    lines.push("");
+
+    if (minDate && maxDate) {
+        lines.push(
+            "Период данных: " +
+            minDate.toLocaleString("ru-RU") +
+            " — " +
+            maxDate.toLocaleString("ru-RU")
+        );
+    }
+
+    lines.push("Всего инцидентов: " + total);
+    lines.push("Из них закрыто:   " + closed);
+    lines.push("Остаётся открыто: " + open);
+    lines.push("");
+
+    lines.push("Структура по типам:");
+    Object.keys(byType).forEach(id => {
+        const t = INCIDENT_TYPES.find(x => x.id === id);
+        const name = t ? t.name : id;
+        lines.push(" - " + name + ": " + byType[id]);
+    });
+    lines.push("");
+
+    lines.push("Структура по приоритетам:");
+    Object.keys(byPriority).forEach(id => {
+        const p = PRIORITIES.find(x => x.id === id);
+        const name = p ? p.name : id;
+        lines.push(" - " + name + ": " + byPriority[id]);
+    });
+    lines.push("");
+
+    lines.push("Сгенерировано учебным приложением «Управление инцидентами ДБО»");
+    lines.push("Дата формирования: " + new Date().toLocaleString("ru-RU"));
+
+    const content = lines.join("\r\n");
+    downloadTextFile("summary_incidents.txt", content);
+}
+function downloadRegisterTxt() {
+    const incidents = state.incidents || [];
+    if (!incidents.length) {
+        alert("Нет данных для отчёта: журнал инцидентов пуст.");
+        return;
+    }
+
+    const lines = [];
+    lines.push("ЖУРНАЛ ИНЦИДЕНТОВ В СИСТЕМАХ ДБО");
+    lines.push("".padEnd(80, "="));
+    lines.push("");
+
+    incidents
+        .slice()
+        .sort((a, b) => a.created.localeCompare(b.created))
+        .forEach((inc, index) => {
+            const client = state.clients.find(c => c.id === inc.clientId);
+            const type = INCIDENT_TYPES.find(t => t.id === inc.typeId);
+            const pr = PRIORITIES.find(p => p.id === inc.priorityId);
+            const st = STATUSES.find(s => s.id === inc.statusId);
+            const ch = CHANNELS.find(c => c.id === inc.channelId);
+            const line = SUPPORT_LINES.find(l => l.id === inc.supportLineId);
+
+            lines.push((index + 1) + ".");
+            lines.push("  Идентификатор:  " + inc.id);
+            lines.push("  Дата создания:  " + formatDateTimeDisplay(inc.created));
+            if (inc.closed) {
+                lines.push("  Дата закрытия:  " + formatDateTimeDisplay(inc.closed));
+            }
+            lines.push("  Клиент:         " + (client ? client.name : "—"));
+            lines.push("  Тип:            " + (type ? type.name : "—"));
+            lines.push("  Приоритет:      " + (pr ? pr.name : "—"));
+            lines.push("  Статус:         " + (st ? st.name : inc.statusId));
+            lines.push("  Канал:          " + (ch ? ch.name : "—"));
+            lines.push("  Линия поддержки:" + (line ? line.name : "—"));
+            lines.push("  Краткое описание:");
+            lines.push("    " + (inc.summary || "").trim());
+            if (inc.details) {
+                lines.push("  Подробности:");
+                inc.details.split(/\r?\n/).forEach(lineText => {
+                    lines.push("    " + lineText);
+                });
+            }
+            lines.push("".padEnd(80, "-"));
+        });
+
+    lines.push("");
+    lines.push("Сгенерировано учебным приложением «Управление инцидентами ДБО»");
+    lines.push("Дата формирования: " + new Date().toLocaleString("ru-RU"));
+
+    const content = lines.join("\r\n");
+    downloadTextFile("incidents_register.txt", content);
 }

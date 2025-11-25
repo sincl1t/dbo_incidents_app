@@ -209,3 +209,11 @@ tbody tr:nth-child(even) { background: #030712; }
 .form-group.full-width {
     grid-column: 1 / -1;
 }
+
+.reports-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+}
