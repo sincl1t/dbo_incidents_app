@@ -1,0 +1,71 @@
+<<<<<<<
+</head>
+<script src="app.js"></script>
+<body>
+=======
+</head>
+<body>
+>>>>>>> REPLACE
+
+<<<<<<<
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
+=======
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
+>>>>>>> REPLACE
+
+<<<<<<<
+            </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
+=======
+            </section>
+                </div> <!-- Close table-card for statuses -->
+            </section> <!-- Close directoriesView -->
+        </main>
+    </div> <!-- Close appShell -->
+    <script src="app.js"></script>
+</body>
+</html>
+>>>>>>> REPLACE
+
+<<<<<<<
+<body>
+    <!-- Экран входа / регистрации -->
+    <div id="authScreen" class="auth-screen">
+=======
+<body>
+    <!-- Экран входа / регистрации -->
+    <div id="authScreen" class="auth-screen">
+>>>>>>> REPLACE
+
+<<<<<<<
+</head>
+<body>
+=======
+</head>
+<body>
+>>>>>>> REPLACE
+
+<<<<<<<
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
+=======
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

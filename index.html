@@ -2,217 +2,398 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>ДБО: Управление инцидентами</title>
+    <title>Управление инцидентами ДБО</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-<div class="app-shell">
-    <header class="app-header">
-        <h1>Управление инцидентами в системах ДБО</h1>
+    <!-- Экран входа / регистрации -->
+    <div id="authScreen" class="auth-screen">
+        <div class="auth-card">
+            <h1 class="auth-title">ДБО: управление инцидентами</h1>
+            <p class="auth-subtitle">Вход в учебное приложение</p>
+
+            <div class="auth-tabs">
+                <button id="tabLogin" class="auth-tab active">Вход</button>
+                <button id="tabRegister" class="auth-tab">Регистрация</button>
+            </div>
+
+            <!-- Форма входа -->
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
+                    <label for="loginEmail">E-mail</label>
+                    <input type="email" id="loginEmail" required placeholder="user@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Пароль</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <div class="auth-error" id="loginError"></div>
+                <button type="submit" class="primary-btn auth-submit">Войти</button>
+            </form>
+
+            <!-- Форма регистрации -->
+            <form id="registerForm" class="auth-form auth-form-hidden">
+                <div class="form-group">
+                    <label for="registerName">Имя</label>
+                    <input type="text" id="registerName" required placeholder="Ваше имя">
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">E-mail</label>
+                    <input type="email" id="registerEmail" required placeholder="user@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Пароль</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <div class="auth-error" id="registerError"></div>
+                <button type="submit" class="primary-btn auth-submit">Зарегистрироваться</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Основное приложение -->
+    <div id="appShell" class="app-shell" style="display:none;">
+        <header class="app-header">
+            <div class="logo-block">
+                <div class="logo-circle">FX</div>
+                <div>
+                    <h1>Управление инцидентами в системах ДБО</h1>
+                    <p class="tagline">Практическая работа №4</p>
+                </div>
+            </div>
+            <div class="user-block">
+                <span id="currentUserLabel" class="current-user">—</span>
+                <button id="btnLogout" class="ghost-btn small">Выйти</button>
+            </div>
+        </header>
+
         <nav class="top-nav">
             <button class="nav-btn active" data-view="incidentsView">Инциденты</button>
             <button class="nav-btn" data-view="clientsView">Клиенты</button>
             <button class="nav-btn" data-view="reportsView">Отчёты</button>
+            <button class="nav-btn" data-view="directoriesView">Справочники</button>
         </nav>
-    </header>
 
-    <main class="app-main">
-        <section id="incidentsView" class="view active">
-            <div class="view-header">
-                <h2>Журнал инцидентов</h2>
-                <button id="btnNewIncident" class="primary-btn">+ Новый инцидент</button>
-            </div>
-            <div class="filters-row">
-                <label>С:</label><input type="date" id="filterFrom">
-                <label>По:</label><input type="date" id="filterTo">
-                <label>Статус:</label>
-                <select id="filterStatus">
-                    <option value="">Все</option>
-                </select>
-                <label>Приоритет:</label>
-                <select id="filterPriority">
-                    <option value="">Все</option>
-                </select>
-                <button id="btnApplyFilters" class="secondary-btn">Применить</button>
-                <button id="btnResetFilters" class="ghost-btn">Сбросить</button>
-            </div>
-            <div class="table-card">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Создан</th>
-                        <th>Клиент</th>
-                        <th>Тип</th>
-                        <th>Канал</th>
-                        <th>Приоритет</th>
-                        <th>Статус</th>
-                        <th>Линия</th>
-                        <th>SLA</th>
-                        <th></th>
-                    </tr>
-                    </thead>
-                    <tbody id="incidentsTableBody"></tbody>
-                </table>
-                <div class="empty-placeholder" id="incidentsEmpty">
-                    Инцидентов пока нет. Создайте первый с помощью кнопки «Новый инцидент».
+        <main class="app-main">
+            <!-- ИНЦИДЕНТЫ -->
+            <section id="incidentsView" class="view active">
+                <div class="view-header">
+                    <h2>Журнал инцидентов</h2>
+                    <button id="btnNewIncident" class="primary-btn">+ Новый инцидент</button>
                 </div>
-            </div>
-        </section>
 
-        <section id="clientsView" class="view">
-            <div class="view-header">
-                <h2>Клиенты</h2>
-                <button id="btnNewClient" class="primary-btn">+ Новый клиент</button>
-            </div>
-            <div class="table-card">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Наименование</th>
-                        <th>Договор</th>
-                        <th>ИНН</th>
-                        <th>Сегмент</th>
-                        <th></th>
-                    </tr>
-                    </thead>
-                    <tbody id="clientsTableBody"></tbody>
-                </table>
-                <div class="empty-placeholder" id="clientsEmpty">
-                    Клиенты ещё не добавлены.
+                <div class="filters-row">
+                    <label>С:</label><input type="date" id="filterFrom">
+                    <label>По:</label><input type="date" id="filterTo">
+                    <label>Статус:</label>
+                    <select id="filterStatus">
+                        <option value="">Все</option>
+                    </select>
+                    <label>Приоритет:</label>
+                    <select id="filterPriority">
+                        <option value="">Все</option>
+                    </select>
+                    <button id="btnApplyFilters" class="secondary-btn">Применить</button>
+                    <button id="btnResetFilters" class="ghost-btn">Сбросить</button>
                 </div>
-            </div>
-        </section>
 
-        <section id="reportsView" class="view">
-            <div class="view-header">
-                <h2>Отчёты</h2>
-            </div>
-            <div class="charts">
-                <div class="chart-card">
-                    <h3>Инциденты по типам</h3>
-                    <canvas id="chartByType"></canvas>
-                    <div class="empty-placeholder" id="chartTypeEmpty">
-                        Недостаточно данных для построения диаграммы.
+                <div class="table-card">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Создан</th>
+                            <th>Клиент</th>
+                            <th>Тип</th>
+                            <th>Канал</th>
+                            <th>Приоритет</th>
+                            <th>Статус</th>
+                            <th>Линия</th>
+                            <th>SLA</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody id="incidentsTableBody"></tbody>
+                    </table>
+                    <div class="empty-placeholder" id="incidentsEmpty">
+                        Инцидентов пока нет. Создайте первый с помощью кнопки «Новый инцидент».
                     </div>
                 </div>
-                <div class="chart-card">
-                    <h3>Соблюдение SLA</h3>
-                    <canvas id="chartSla"></canvas>
-                    <div class="empty-placeholder" id="chartSlaEmpty">
-                        Недостаточно данных для построения диаграммы.
+            </section>
+
+            <!-- КЛИЕНТЫ -->
+            <section id="clientsView" class="view">
+                <div class="view-header">
+                    <h2>Клиенты</h2>
+                    <button id="btnNewClient" class="primary-btn">+ Новый клиент</button>
+                </div>
+                <div class="table-card">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Наименование</th>
+                            <th>Договор</th>
+                            <th>ИНН</th>
+                            <th>Сегмент</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody id="clientsTableBody"></tbody>
+                    </table>
+                    <div class="empty-placeholder" id="clientsEmpty">
+                        Клиенты ещё не добавлены.
                     </div>
                 </div>
-            </div>
-        </section>
-    </main>
+            </section>
 
-    <footer class="app-footer">
-        <span>Учебное приложение для практической работы №4.</span>
-        <button id="btnResetData" class="ghost-btn small">Сбросить демо-данные</button>
-    </footer>
-</div>
+            <!-- ОТЧЁТЫ -->
+            <section id="reportsView" class="view">
+                <div class="view-header">
+                    <h2>Отчёты</h2>
+                </div>
 
-<!-- Модальное окно инцидента -->
-<div class="modal-backdrop" id="incidentModal">
-    <div class="modal">
-        <div class="modal-header">
-            <h3 id="incidentModalTitle">Новый инцидент</h3>
-            <button class="icon-btn" data-close="incidentModal">&times;</button>
-        </div>
-        <form id="incidentForm" class="modal-body">
-            <input type="hidden" id="incidentId">
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="incidentClient">Клиент</label>
-                    <select id="incidentClient" required></select>
+                <div class="reports-actions">
+                    <button id="btnDownloadSummaryTxt" class="secondary-btn">
+                        Скачать сводный отчёт (.txt)
+                    </button>
+                    <button id="btnDownloadRegisterTxt" class="ghost-btn">
+                        Скачать журнал инцидентов (.txt)
+                    </button>
                 </div>
-                <div class="form-group">
-                    <label for="incidentChannel">Канал</label>
-                    <select id="incidentChannel" required></select>
+
+                <div class="charts">
+                    <div class="chart-card">
+                        <h3>Инциденты по типам</h3>
+                        <canvas id="chartByType"></canvas>
+                        <div class="empty-placeholder" id="chartTypeEmpty">
+                            Недостаточно данных для построения диаграммы.
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Соблюдение SLA</h3>
+                        <canvas id="chartSla"></canvas>
+                        <div class="empty-placeholder" id="chartSlaEmpty">
+                            Недостаточно данных для построения диаграммы.
+                        </div>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="incidentType">Тип</label>
-                    <select id="incidentType" required></select>
+
+                <div class="calendar-layout">
+                    <div class="calendar-card">
+                        <h3>Календарь SLA</h3>
+                        <div id="slaCalendar" class="sla-calendar"></div>
+                        <div class="calendar-legend">
+                            <span class="legend-item legend-ok">
+                                <span class="legend-dot"></span> SLA соблюдён
+                            </span>
+                            <span class="legend-item legend-violation">
+                                <span class="legend-dot"></span> Нарушения
+                            </span>
+                            <span class="legend-item legend-open">
+                                <span class="legend-dot"></span> Открытые
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="calendar-card">
+                        <h3>Heatmap активности (последние 35 дней)</h3>
+                        <div id="heatmapGrid" class="heatmap-grid"></div>
+                        <small class="hint-line">
+                            Интенсивность цвета соответствует количеству инцидентов за день.
+                        </small>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="incidentPriority">Приоритет</label>
-                    <select id="incidentPriority" required></select>
+            </section>
+
+            <!-- СПРАВОЧНИКИ -->
+            <section id="directoriesView" class="view">
+                <div class="view-header">
+                    <h2>Справочники</h2>
                 </div>
-                <div class="form-group">
-                    <label for="incidentSupportLine">Линия поддержки</label>
-                    <select id="incidentSupportLine" required></select>
+
+                <div class="table-card">
+                    <h3>Типы Инцидентов</h3>
+                    <button id="btnAddIncidentType" class="primary-btn" style="margin-bottom:10px;">
+                        + Добавить тип
+                    </button>
+                    <table>
+                        <thead>
+                        <tr><th>ID</th><th>Название</th><th>Действия</th></tr>
+                        </thead>
+                        <tbody id="incidentTypesTableBody"></tbody>
+                    </table>
                 </div>
-                <div class="form-group">
-                    <label for="incidentStatus">Статус</label>
-                    <select id="incidentStatus" required></select>
+
+                <div class="table-card">
+                    <h3>Статусы</h3>
+                    <table>
+                        <thead>
+                        <tr><th>ID</th><th>Название</th></tr>
+                        </thead>
+                        <tbody id="statusesTableBody"></tbody>
+                    </table>
                 </div>
-                <div class="form-group">
-                    <label for="incidentCreated">Создан</label>
-                    <input type="datetime-local" id="incidentCreated" required>
+
+                <div class="table-card">
+                    <h3>Приоритеты</h3>
+                    <table>
+                        <thead>
+                        <tr><th>ID</th><th>Название</th><th>SLA, часов</th></tr>
+                        </thead>
+                        <tbody id="prioritiesTableBody"></tbody>
+                    </table>
                 </div>
-                <div class="form-group">
-                    <label for="incidentSlaHours">SLA, часов</label>
-                    <input type="number" id="incidentSlaHours" min="1" step="1">
+
+                <div class="table-card">
+                    <h3>Линии поддержки</h3>
+                    <table>
+                        <thead>
+                        <tr><th>ID</th><th>Название</th></tr>
+                        </thead>
+                        <tbody id="supportLinesTableBody"></tbody>
+                    </table>
                 </div>
-                <div class="form-group full-width">
-                    <label for="incidentSummary">Краткое описание</label>
-                    <input type="text" id="incidentSummary" required>
-                </div>
-                <div class="form-group full-width">
-                    <label for="incidentDetails">Подробности</label>
-                    <textarea id="incidentDetails" rows="3"></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="incidentClosed">Закрыт</label>
-                    <input type="datetime-local" id="incidentClosed">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="ghost-btn" data-close="incidentModal">Отмена</button>
-                <button type="submit" class="primary-btn">Сохранить</button>
-            </div>
-        </form>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <button id="btnResetData" class="ghost-btn small">
+                Сбросить демо-данные
+            </button>
+            <span class="footer-note">
+                Учебное приложение для практики «Управление инцидентами в системах ДБО».
+            </span>
+        </footer>
     </div>
-</div>
 
-<!-- Модальное окно клиента -->
-<div class="modal-backdrop" id="clientModal">
-    <div class="modal">
-        <div class="modal-header">
-            <h3 id="clientModalTitle">Новый клиент</h3>
-            <button class="icon-btn" data-close="clientModal">&times;</button>
+    <!-- МОДАЛЬНЫЕ ОКНА -->
+
+    <!-- Модалка инцидента -->
+    <div id="incidentModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="incidentModalTitle">Инцидент</h3>
+                <button class="icon-btn" data-close="incidentModal">✖</button>
+            </div>
+            <form id="incidentForm" class="modal-body">
+                <input type="hidden" id="incidentId">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="incidentClient">Клиент</label>
+                        <select id="incidentClient" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentChannel">Канал</label>
+                        <select id="incidentChannel" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentType">Тип</label>
+                        <select id="incidentType" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentPriority">Приоритет</label>
+                        <select id="incidentPriority" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentSupportLine">Линия поддержки</label>
+                        <select id="incidentSupportLine" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentStatus">Статус</label>
+                        <select id="incidentStatus" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentCreated">Создан</label>
+                        <input type="datetime-local" id="incidentCreated" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentSlaHours">SLA, часов</label>
+                        <input type="number" id="incidentSlaHours" min="1" step="1">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="incidentSummary">Краткое описание</label>
+                        <input type="text" id="incidentSummary" required>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="incidentDetails">Подробности</label>
+                        <textarea id="incidentDetails" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="incidentClosed">Закрыт</label>
+                        <input type="datetime-local" id="incidentClosed">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ghost-btn" data-close="incidentModal">Отмена</button>
+                    <button type="submit" class="primary-btn">Сохранить</button>
+                </div>
+            </form>
         </div>
-        <form id="clientForm" class="modal-body">
-            <input type="hidden" id="clientId">
-            <div class="form-grid">
-                <div class="form-group full-width">
-                    <label for="clientName">Наименование</label>
-                    <input type="text" id="clientName" required>
-                </div>
-                <div class="form-group">
-                    <label for="clientContract">Договор</label>
-                    <input type="text" id="clientContract">
-                </div>
-                <div class="form-group">
-                    <label for="clientInn">ИНН</label>
-                    <input type="text" id="clientInn">
-                </div>
-                <div class="form-group">
-                    <label for="clientSegment">Сегмент</label>
-                    <input type="text" id="clientSegment">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="ghost-btn" data-close="clientModal">Отмена</button>
-                <button type="submit" class="primary-btn">Сохранить</button>
-            </div>
-        </form>
     </div>
-</div>
 
-<script src="app.js"></script>
+    <!-- Модалка клиента -->
+    <div id="clientModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="clientModalTitle">Клиент</h3>
+                <button class="icon-btn" data-close="clientModal">✖</button>
+            </div>
+            <form id="clientForm" class="modal-body">
+                <input type="hidden" id="clientId">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="clientName">Наименование</label>
+                        <input type="text" id="clientName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="clientContract">Договор</label>
+                        <input type="text" id="clientContract">
+                    </div>
+                    <div class="form-group">
+                        <label for="clientInn">ИНН</label>
+                        <input type="text" id="clientInn">
+                    </div>
+                    <div class="form-group">
+                        <label for="clientSegment">Сегмент</label>
+                        <input type="text" id="clientSegment">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ghost-btn" data-close="clientModal">Отмена</button>
+                    <button type="submit" class="primary-btn">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модалка типа инцидента -->
+    <div id="incidentTypeModal" class="modal-backdrop">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="incidentTypeModalTitle">Тип инцидента</h3>
+                <button class="icon-btn" data-close="incidentTypeModal">✖</button>
+            </div>
+            <form id="incidentTypeForm" class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="incidentTypeId">ID</label>
+                        <input type="text" id="incidentTypeId" disabled>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="incidentTypeName">Наименование</label>
+                        <input type="text" id="incidentTypeName" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ghost-btn" data-close="incidentTypeModal">Отмена</button>
+                    <button type="submit" class="primary-btn">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 </html>
