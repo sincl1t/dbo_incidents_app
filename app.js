@@ -1,5 +1,6 @@
 const AUTH_KEY = "dbo_incidents_auth_v1";
 
+let chartTrend, chartTrendEmpty;
 let currentUser = null;
 let authState = {
     users: [],
@@ -8,7 +9,7 @@ let authState = {
 
 const STORAGE_KEY = "dbo_incidents_demo_v3";
 
-// --- Справочники (могут дополняться через UI) ---
+// --- Справочники  ---
 
 const INCIDENT_TYPES = [    { id: "availability", name: "Недоступность сервиса" },    { id: "degradation", name: "Деградация производительности" },    { id: "functional", name: "Функциональный сбой" },    { id: "user_error", name: "Ошибка клиента" }];
 
@@ -292,6 +293,18 @@ let incidentTypesTableBody, statusesTableBody, prioritiesTableBody, supportLines
 
 let chartByType, chartSla;
 let chartTypeEmpty, chartSlaEmpty;
+let clientReportSelect, clientReportPreview;
+let btnGenerateClientReport, btnDownloadClientReport, btnDownloadClientCsv;
+
+let clientChartByType, clientChartSla;
+let clientChartTypeEmpty, clientChartSlaEmpty;
+
+let clientKpiTotal, clientKpiSlaRate, clientKpiAvgResolution, clientKpiTopTypes;
+
+// для CSV
+let currentClientForReport = null;
+let currentClientIncidents = [];
+
 
 document.addEventListener("DOMContentLoaded", () => {
     initAuth(); // сначала авторизация
@@ -335,6 +348,24 @@ function cacheDom() {
 
     chartTypeEmpty = document.getElementById("chartTypeEmpty");
     chartSlaEmpty = document.getElementById("chartSlaEmpty");
+
+    chartTrendEmpty = document.getElementById("chartTrendEmpty");
+
+    // отчёты по клиентам
+    clientReportSelect = document.getElementById("clientReportSelect");
+    clientReportPreview = document.getElementById("clientReportPreview");
+    btnGenerateClientReport = document.getElementById("btnGenerateClientReport");
+    btnDownloadClientReport = document.getElementById("btnDownloadClientReport");
+    btnDownloadClientCsv = document.getElementById("btnDownloadClientCsv");
+
+    clientKpiTotal = document.getElementById("clientKpiTotal");
+    clientKpiSlaRate = document.getElementById("clientKpiSlaRate");
+    clientKpiAvgResolution = document.getElementById("clientKpiAvgResolution");
+    clientKpiTopTypes = document.getElementById("clientKpiTopTypes");
+
+    clientChartTypeEmpty = document.getElementById("clientChartTypeEmpty");
+    clientChartSlaEmpty = document.getElementById("clientChartSlaEmpty");
+
 }
 
 // --- Навигация ---
@@ -466,21 +497,28 @@ if (incidentTypeForm) {
         });
     }
 
-    updateUserHeader();
+     if (btnGenerateClientReport) {
+        btnGenerateClientReport.addEventListener("click", generateClientReport);
+    }
+
+    if (btnDownloadClientReport) {
+        btnDownloadClientReport.addEventListener("click", downloadClientReportTxt);
+    }
+
+    if (btnDownloadClientCsv) {
+        btnDownloadClientCsv.addEventListener("click", downloadClientCsv);
+    }
+
+    // опционально: автоперестроение при смене клиента
+    if (clientReportSelect) {
+        clientReportSelect.addEventListener("change", () => {
+            generateClientReport();
+        });
+    }
 }
 
 function openModal(el) {
     el.classList.add("active");
-}
-
-function downloadSummaryTxt() {
-    console.log("downloadSummaryTxt triggered");
-    alert("Download Summary TXT functionality triggered.");
-}
-
-function downloadRegisterTxt() {
-    console.log("downloadRegisterTxt triggered");
-    alert("Download Register TXT functionality triggered.");
 }
 
 function closeModal(el) {
@@ -494,6 +532,7 @@ function renderAll() {
     renderIncidentsTable();
     renderDirectories();
     renderCharts();
+    renderClientReportsSelect();
 }
 
 // --- Справочники (таблицы) ---
@@ -677,6 +716,27 @@ function renderClientsTable() {
     });
 }
 
+function renderClientReportsSelect() {
+    if (!clientReportSelect) return;
+
+    clientReportSelect.innerHTML = "";
+
+    if (!state.clients.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Клиенты отсутствуют";
+        clientReportSelect.appendChild(opt);
+        return;
+    }
+
+    state.clients.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        clientReportSelect.appendChild(opt);
+    });
+}
+
 function openClientModal(clientId = null) {
     const idInput = document.getElementById("clientId");
     const nameInput = document.getElementById("clientName");
@@ -743,6 +803,7 @@ function handleClientSubmit(e) {
     saveState();
     closeModal(clientModal);
     renderClientsTable();
+    renderClientReportsSelect(); // чтобы селект в отчётах обновился
 }
 
 // --- Инциденты ---
@@ -966,6 +1027,7 @@ function handleIncidentSubmit(e) {
 function renderCharts() {
     renderChartByType();
     renderChartSla();
+    renderChartTrend();     // <--- новое
     renderSlaCalendar();
     renderHeatmap();
 }
@@ -1064,6 +1126,75 @@ function renderChartSla() {
             plugins: { legend: { display: false } },
             scales: {
                 x: { ticks: { color: "#e5e7eb" } },
+                y: { ticks: { color: "#e5e7eb", precision: 0 } }
+            }
+        }
+    });
+}
+
+function renderChartTrend() {
+    const canvas = document.getElementById("chartTrend");
+    if (!canvas || !chartTrendEmpty) return;
+    const ctx = canvas.getContext("2d");
+
+    const incidents = state.incidents || [];
+    if (!incidents.length) {
+        chartTrendEmpty.style.display = "block";
+        if (chartTrend) chartTrend.destroy();
+        return;
+    }
+
+    const days = 30;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const dates = [];
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        dates.push(d);
+    }
+
+    const countsByKey = {};
+    incidents.forEach(inc => {
+        const d = toDate(inc.created);
+        if (!d) return;
+        d.setHours(0, 0, 0, 0);
+        const key = d.toISOString().slice(0, 10);
+        countsByKey[key] = (countsByKey[key] || 0) + 1;
+    });
+
+    const labels = [];
+    const data = [];
+    let totalSum = 0;
+
+    dates.forEach(d => {
+        const key = d.toISOString().slice(0, 10);
+        const c = countsByKey[key] || 0;
+        totalSum += c;
+        labels.push(d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }));
+        data.push(c);
+    });
+
+    if (totalSum === 0) {
+        chartTrendEmpty.style.display = "block";
+        if (chartTrend) chartTrend.destroy();
+        return;
+    }
+
+    chartTrend = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels,
+            datasets: [{
+                data,
+                tension: 0.3
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: "#e5e7eb", maxRotation: 0, autoSkip: true } },
                 y: { ticks: { color: "#e5e7eb", precision: 0 } }
             }
         }
@@ -1308,17 +1439,21 @@ function renderHeatmap() {
         container.appendChild(cell);
     });
 }
-function downloadTextFile(filename, content) {
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+function downloadTextFile(filename, content, mime = "text/plain") {
+    const blob = new Blob([content], { type: mime + ";charset=utf-8" });
     const url = URL.createObjectURL(blob);
+
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
+
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+
     URL.revokeObjectURL(url);
 }
+
 function downloadSummaryTxt() {
     const incidents = state.incidents || [];
     if (!incidents.length) {
@@ -1328,7 +1463,7 @@ function downloadSummaryTxt() {
 
     const createdDates = incidents
         .map(i => toDate(i.created))
-        .filter(d => d);
+        .filter(Boolean);
     const minDate = createdDates.length ? new Date(Math.min(...createdDates)) : null;
     const maxDate = createdDates.length ? new Date(Math.max(...createdDates)) : null;
 
@@ -1336,20 +1471,15 @@ function downloadSummaryTxt() {
     const closed = incidents.filter(i => i.statusId === "closed" || i.statusId === "resolved").length;
     const open = total - closed;
 
-    // по типам
     const byType = {};
-    incidents.forEach(i => {
-        byType[i.typeId] = (byType[i.typeId] || 0) + 1;
-    });
-
-    // по приоритетам
     const byPriority = {};
-    incidents.forEach(i => {
-        byPriority[i.priorityId] = (byPriority[i.priorityId] || 0) + 1;
+
+    incidents.forEach(inc => {
+        byType[inc.typeId] = (byType[inc.typeId] || 0) + 1;
+        byPriority[inc.priorityId] = (byPriority[inc.priorityId] || 0) + 1;
     });
 
     const lines = [];
-
     lines.push("ОТЧЁТ ПО ИНЦИДЕНТАМ В СИСТЕМАХ ДБО");
     lines.push("".padEnd(60, "="));
     lines.push("");
@@ -1361,6 +1491,7 @@ function downloadSummaryTxt() {
             " — " +
             maxDate.toLocaleString("ru-RU")
         );
+        lines.push("");
     }
 
     lines.push("Всего инцидентов: " + total);
@@ -1388,6 +1519,9 @@ function downloadSummaryTxt() {
     lines.push("Дата формирования: " + new Date().toLocaleString("ru-RU"));
 
     const content = lines.join("\r\n");
+    // сохраняем как DOC
+    downloadTextFile("summary_incidents.doc", content, "application/msword");
+    // сохраняем как TXT
     downloadTextFile("summary_incidents.txt", content);
 }
 function downloadRegisterTxt() {
@@ -1442,4 +1576,337 @@ function downloadRegisterTxt() {
 
     const content = lines.join("\r\n");
     downloadTextFile("incidents_register.txt", content);
+}
+function generateClientReport() {
+    if (!clientReportSelect || !clientReportPreview) return;
+
+    const clientId = clientReportSelect.value;
+    const client = state.clients.find(c => c.id === clientId);
+
+    currentClientForReport = client || null;
+    currentClientIncidents = [];
+
+    if (!client) {
+        clientReportPreview.textContent = "Выберите клиента.";
+        if (btnDownloadClientReport) {
+            btnDownloadClientReport.style.display = "none";
+        }
+        updateClientKpi(null);
+        renderClientCharts([]);
+        return;
+    }
+
+    const incidents = state.incidents.filter(i => i.clientId === clientId);
+    currentClientIncidents = incidents;
+
+    let text = "";
+    text += "ОТЧЁТ ПО КЛИЕНТУ\n";
+    text += "==============================\n";
+    text += `Наименование: ${client.name}\n`;
+    text += `Договор: ${client.contract || "—"}\n`;
+    text += `ИНН: ${client.inn || "—"}\n`;
+    text += `Сегмент: ${client.segment || "—"}\n`;
+    text += `Всего инцидентов: ${incidents.length}\n\n`;
+
+    if (!incidents.length) {
+        text += "Инциденты отсутствуют.";
+    } else {
+        incidents.forEach((inc, idx) => {
+            const type = INCIDENT_TYPES.find(t => t.id === inc.typeId);
+            const pr = PRIORITIES.find(p => p.id === inc.priorityId);
+            const st = STATUSES.find(s => s.id === inc.statusId);
+
+            text += `#${idx + 1}\n`;
+            text += `Создан: ${formatDateTimeDisplay(inc.created)}\n`;
+            text += `Тип: ${type ? type.name : inc.typeId}\n`;
+            text += `Приоритет: ${pr ? pr.name : inc.priorityId}\n`;
+            text += `Статус: ${st ? st.name : inc.statusId}\n`;
+            text += `Описание: ${inc.summary}\n`;
+            if (inc.details) text += `Подробнее: ${inc.details}\n`;
+            if (inc.closed) text += `Закрыт: ${formatDateTimeDisplay(inc.closed)}\n`;
+            text += "-----------------------------\n";
+        });
+    }
+
+    clientReportPreview.textContent = text;
+
+    if (btnDownloadClientReport) {
+        btnDownloadClientReport.style.display = "inline-block";
+    }
+
+    // KPI + графики
+    updateClientKpi(incidents);
+    renderClientCharts(incidents);
+}
+function updateClientKpi(incidents) {
+    if (!clientKpiTotal || !clientKpiSlaRate || !clientKpiAvgResolution || !clientKpiTopTypes) return;
+
+    if (!incidents || !incidents.length) {
+        clientKpiTotal.textContent = "0";
+        clientKpiSlaRate.textContent = "—";
+        clientKpiAvgResolution.textContent = "—";
+        clientKpiTopTypes.textContent = "—";
+        return;
+    }
+
+    clientKpiTotal.textContent = String(incidents.length);
+
+    const closed = incidents.filter(i => i.closed && i.created);
+    if (!closed.length) {
+        clientKpiSlaRate.textContent = "—";
+        clientKpiAvgResolution.textContent = "—";
+    } else {
+        let inTime = 0;
+        let totalHours = 0;
+        let counted = 0;
+
+        closed.forEach(inc => {
+            const created = toDate(inc.created);
+            const closedDate = toDate(inc.closed);
+            if (!created || !closedDate) return;
+
+            const pr = PRIORITIES.find(p => p.id === inc.priorityId);
+            const sla = pr && pr.slaHours != null ? pr.slaHours : null;
+            if (sla == null) return;
+
+            const diffHours = (closedDate - created) / 36e5;
+            if (!isFinite(diffHours) || diffHours < 0) return;
+
+            counted++;
+            totalHours += diffHours;
+            if (diffHours <= sla) inTime++;
+        });
+
+        if (!counted) {
+            clientKpiSlaRate.textContent = "—";
+            clientKpiAvgResolution.textContent = "—";
+        } else {
+            const slaRate = Math.round((inTime / counted) * 100);
+            const avgHours = totalHours / counted;
+            clientKpiSlaRate.textContent = slaRate + " %";
+            clientKpiAvgResolution.textContent = avgHours.toFixed(1) + " ч";
+        }
+    }
+
+    // топ-типы
+    const counts = {};
+    incidents.forEach(i => {
+        counts[i.typeId] = (counts[i.typeId] || 0) + 1;
+    });
+
+    const top = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([typeId, cnt]) => {
+            const t = INCIDENT_TYPES.find(x => x.id === typeId);
+            const name = t ? t.name : typeId;
+            return `${name} (${cnt})`;
+        });
+
+    clientKpiTopTypes.textContent = top.length ? top.join(", ") : "—";
+}
+
+function renderClientCharts(incidents) {
+    renderClientChartByType(incidents);
+    renderClientChartSla(incidents);
+}
+
+function renderClientChartByType(incidents) {
+    const canvas = document.getElementById("clientChartByType");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    if (!incidents || !incidents.length) {
+        clientChartTypeEmpty.style.display = "block";
+        if (clientChartByType) clientChartByType.destroy();
+        return;
+    }
+
+    const counts = {};
+    incidents.forEach(i => {
+        counts[i.typeId] = (counts[i.typeId] || 0) + 1;
+    });
+
+    const labels = Object.keys(counts).map(id => {
+        const t = INCIDENT_TYPES.find(x => x.id === id);
+        return t ? t.name : id;
+    });
+    const data = Object.values(counts);
+
+    if (!data.length) {
+        clientChartTypeEmpty.style.display = "block";
+        if (clientChartByType) clientChartByType.destroy();
+        return;
+    }
+
+    clientChartTypeEmpty.style.display = "none";
+    if (clientChartByType) clientChartByType.destroy();
+
+    clientChartByType = new Chart(ctx, {
+        type: "pie",
+        data: {
+            labels,
+            datasets: [{ data }]
+        },
+        options: {
+            plugins: {
+                legend: { labels: { color: "#e5e7eb" } }
+            }
+        }
+    });
+}
+
+function renderClientChartSla(incidents) {
+    const canvas = document.getElementById("clientChartSla");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    const closed = incidents.filter(i => i.closed && i.created);
+    if (!closed.length) {
+        clientChartSlaEmpty.style.display = "block";
+        if (clientChartSla) clientChartSla.destroy();
+        return;
+    }
+
+    let inTime = 0;
+    let violated = 0;
+
+    closed.forEach(i => {
+        const created = toDate(i.created);
+        const closedAt = toDate(i.closed);
+        if (!created || !closedAt) return;
+        const diffHours = (closedAt - created) / (1000 * 60 * 60);
+        const pr = PRIORITIES.find(p => p.id === i.priorityId);
+        const sla = i.slaHours || (pr ? pr.slaHours : null);
+        if (!sla) return;
+        if (diffHours <= sla) inTime++; else violated++;
+    });
+
+    if (!inTime && !violated) {
+        clientChartSlaEmpty.style.display = "block";
+        if (clientChartSla) clientChartSla.destroy();
+        return;
+    }
+
+    clientChartSlaEmpty.style.display = "none";
+    if (clientChartSla) clientChartSla.destroy();
+
+    clientChartSla = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: ["В срок", "С нарушением"],
+            datasets: [{
+                data: [inTime, violated]
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: "#e5e7eb" } },
+                y: { ticks: { color: "#e5e7eb", precision: 0 } }
+            }
+        }
+    });
+}
+
+function downloadClientReportTxt() {
+    if (!clientReportPreview) return;
+    const text = clientReportPreview.textContent || "";
+
+    // используем уже существующую escapeHtml из файла
+    const safe = escapeHtml(text);
+
+    const html =
+        '<!DOCTYPE html>' +
+        '<html>' +
+        '<head>' +
+        '<meta charset="UTF-8">' +
+        '<title>Отчёт по клиенту</title>' +
+        '</head>' +
+        '<body style="font-family: Consolas, Menlo, monospace; font-size: 12pt;">' +
+        '<pre style="white-space: pre-wrap;">' + safe + '</pre>' +
+        '</body>' +
+        '</html>';
+
+    const blob = new Blob([html], {
+        type: "application/msword" // Word поймёт это как doc
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "client_report.doc";   // настоящее .doc
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function downloadClientCsv() {
+    // 1. Собираем данные
+    const rows = [];
+    rows.push([
+        "ID инцидента",
+        "Клиент",
+        "Тип",
+        "Приоритет",
+        "Статус",
+        "Дата создания",
+        "Дата закрытия",
+        "Канал",
+        "Линия поддержки",
+        "Краткое описание"
+    ]);
+
+    state.incidents.forEach(inc => {
+        const client = state.clients.find(c => c.id === inc.clientId);
+        const type   = INCIDENT_TYPES.find(t => t.id === inc.typeId);
+        const pr     = PRIORITIES.find(p => p.id === inc.priorityId);
+        const st     = STATUSES.find(s => s.id === inc.statusId);
+        const ch     = CHANNELS.find(c => c.id === inc.channelId);
+        const line   = SUPPORT_LINES.find(l => l.id === inc.supportLineId);
+
+        rows.push([
+            inc.id,
+            client ? client.name : "",
+            type ? type.name : "",
+            pr ? pr.name : "",
+            st ? st.name : "",
+            formatDateTimeDisplay(inc.created) || "",
+            inc.closed ? formatDateTimeDisplay(inc.closed) : "",
+            ch ? ch.name : "",
+            line ? line.name : "",
+            (inc.summary || "").replace(/\r?\n/g, " ")
+        ]);
+    });
+
+    // 2. Превращаем в CSV-строку (разделитель — `;` для русской Excel)
+    const csv = rows
+        .map(row => row.map(value => {
+            const v = (value ?? "").toString().replace(/"/g, '""');
+            return `"${v}"`;
+        }).join(";"))
+        .join("\r\n");
+
+    // 3. ДОБАВЛЯЕМ BOM, чтобы Excel понял UTF-8
+    const BOM = "\uFEFF";
+    const blob = new Blob([BOM + csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "incidents.csv";
+    link.click();
+}
+
+
+function downloadClientReportDoc() {
+    if (!clientReportPreview) return;
+    const content = clientReportPreview.textContent || "";
+    const blob = new Blob([content], { type: "application/msword" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "client_report.doc";
+    link.click();
 }

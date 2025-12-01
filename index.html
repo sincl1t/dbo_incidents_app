@@ -57,7 +57,7 @@
     <div id="appShell" class="app-shell" style="display:none;">
         <header class="app-header">
             <div class="logo-block">
-                <div class="logo-circle">FX</div>
+                <div class="logo-circle"></div>
                 <div>
                     <h1>Управление инцидентами в системах ДБО</h1>
                     <p class="tagline">Практическая работа №4</p>
@@ -73,6 +73,7 @@
             <button class="nav-btn active" data-view="incidentsView">Инциденты</button>
             <button class="nav-btn" data-view="clientsView">Клиенты</button>
             <button class="nav-btn" data-view="reportsView">Отчёты</button>
+            <button class="nav-btn" data-view="clientReportsView">Отчёты по клиентам</button>
             <button class="nav-btn" data-view="directoriesView">Справочники</button>
         </nav>
 
@@ -180,6 +181,16 @@
                     </div>
                 </div>
 
+                <div class="charts" style="margin-top:12px;">
+                    <div class="chart-card">
+                        <h3>Динамика инцидентов (последние 30 дней)</h3>
+                        <canvas id="chartTrend"></canvas>
+                        <div class="empty-placeholder" id="chartTrendEmpty">
+                            Недостаточно данных для построения тренда.
+                        </div>
+                    </div>
+                </div>
+
                 <div class="calendar-layout">
                     <div class="calendar-card">
                         <h3>Календарь SLA</h3>
@@ -203,6 +214,80 @@
                         <small class="hint-line">
                             Интенсивность цвета соответствует количеству инцидентов за день.
                         </small>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ОТЧЁТЫ ПО КЛИЕНТАМ -->
+            <section id="clientReportsView" class="view">
+                <div class="view-header">
+                    <h2>Отчёты по клиентам</h2>
+                </div>
+
+                <div class="table-card">
+                    <label>Клиент:</label>
+                    <select id="clientReportSelect"></select>
+
+                    <button id="btnGenerateClientReport"
+                            class="secondary-btn"
+                            style="margin-left:10px;">
+                        Сформировать отчёт
+                    </button>
+                    <button id="btnDownloadClientCsv"
+                            class="ghost-btn"
+                            style="margin-left:8px;">
+                        Скачать данные (.csv)
+                    </button>
+                </div>
+
+                <div class="table-card">
+                    <h3>KPI по клиенту</h3>
+                    <div class="kpi-row">
+                        <div class="kpi-item">
+                            <div class="kpi-label">Всего инцидентов</div>
+                            <div id="clientKpiTotal" class="kpi-value">—</div>
+                        </div>
+                        <div class="kpi-item">
+                            <div class="kpi-label">SLA в срок</div>
+                            <div id="clientKpiSlaRate" class="kpi-value">—</div>
+                        </div>
+                        <div class="kpi-item">
+                            <div class="kpi-label">Среднее время решения</div>
+                            <div id="clientKpiAvgResolution" class="kpi-value">—</div>
+                        </div>
+                        <div class="kpi-item">
+                            <div class="kpi-label">Топ-типы инцидентов</div>
+                            <div id="clientKpiTopTypes" class="kpi-value kpi-value-small">—</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <h3>Текстовый отчёт</h3>
+                    <pre id="clientReportPreview" class="report-preview"></pre>
+
+                    <button id="btnDownloadClientReport"
+                            class="primary-btn"
+                            style="margin-top:10px; display:none;">
+                         Скачать отчёт (.doc)
+                    </button>
+                </div>
+
+                <!-- Инфографика по выбранному клиенту -->
+                <div class="charts">
+                    <div class="chart-card">
+                        <h3>Инциденты по типам (клиент)</h3>
+                        <canvas id="clientChartByType"></canvas>
+                        <div class="empty-placeholder" id="clientChartTypeEmpty">
+                            Недостаточно данных для построения диаграммы.
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>SLA по инцидентам клиента</h3>
+                        <canvas id="clientChartSla"></canvas>
+                        <div class="empty-placeholder" id="clientChartSlaEmpty">
+                            Недостаточно данных для построения диаграммы.
+                        </div>
                     </div>
                 </div>
             </section>
