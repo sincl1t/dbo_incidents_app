@@ -55,27 +55,99 @@
 
     <!-- Основное приложение -->
     <div id="appShell" class="app-shell" style="display:none;">
-        <header class="app-header">
-            <div class="logo-block">
-                <div class="logo-circle"></div>
-                <div>
-                    <h1>Управление инцидентами в системах ДБО</h1>
-                    <p class="tagline">Практическая работа №4</p>
-                </div>
-            </div>
-            <div class="user-block">
-                <span id="currentUserLabel" class="current-user">—</span>
-                <button id="btnLogout" class="ghost-btn small">Выйти</button>
-            </div>
-        </header>
+<header class="app-header">
+    <div class="logo-area">
+        <strong>dbo-incidents</strong>
+        <span class="tagline">Учебное приложение</span>
+    </div>
 
-        <nav class="top-nav">
-            <button class="nav-btn active" data-view="incidentsView">Инциденты</button>
-            <button class="nav-btn" data-view="clientsView">Клиенты</button>
-            <button class="nav-btn" data-view="reportsView">Отчёты</button>
-            <button class="nav-btn" data-view="clientReportsView">Отчёты по клиентам</button>
-            <button class="nav-btn" data-view="directoriesView">Справочники</button>
-        </nav>
+    <nav class="top-nav">
+        <!-- обычные пункты -->
+        <div class="nav-group">
+            <button class="nav-btn nav-btn-main active" data-view="incidentsView">
+                Инциденты
+            </button>
+        </div>
+
+        <div class="nav-group">
+            <button class="nav-btn nav-btn-main" data-view="clientsView">
+                Клиенты
+            </button>
+        </div>
+
+        <!-- выпадающее меню "Отчёты" -->
+        <div class="nav-group has-submenu">
+            <button class="nav-btn nav-btn-main" type="button">
+                Отчёты ▾
+            </button>
+            <div class="nav-submenu">
+                <button
+                    class="nav-sub-btn"
+                    data-view="reportsView"
+                    data-report-target="reportsGeneralView"
+                    type="button"
+                >
+                    Общие отчёты
+                </button>
+                <button
+                    class="nav-sub-btn"
+                    data-view="reportsView"
+                    data-report-target="reportsClientView"
+                    type="button"
+                >
+                    Отчёты по клиентам
+                </button>
+            </div>
+        </div>
+
+        <!-- выпадающее меню "Справочники" -->
+        <div class="nav-group has-submenu">
+            <button class="nav-btn nav-btn-main" type="button">
+                Справочники ▾
+            </button>
+            <div class="nav-submenu">
+                <button
+                    class="nav-sub-btn"
+                    data-view="directoriesView"
+                    data-dir-target="dirTypesView"
+                    type="button"
+                >
+                    Типы инцидентов
+                </button>
+                <button
+                    class="nav-sub-btn"
+                    data-view="directoriesView"
+                    data-dir-target="dirStatusesView"
+                    type="button"
+                >
+                    Статусы
+                </button>
+                <button
+                    class="nav-sub-btn"
+                    data-view="directoriesView"
+                    data-dir-target="dirPrioritiesView"
+                    type="button"
+                >
+                    Приоритеты
+                </button>
+                <button
+                    class="nav-sub-btn"
+                    data-view="directoriesView"
+                    data-dir-target="dirSupportLinesView"
+                    type="button"
+                >
+                    Линии поддержки
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="user-box">
+        <span id="userLabel">demo@bank.ru</span>
+        <button id="btnLogout" class="ghost-btn small">Выйти</button>
+    </div>
+</header>
+
 
         <main class="app-main">
             <!-- ИНЦИДЕНТЫ -->
@@ -85,19 +157,39 @@
                     <button id="btnNewIncident" class="primary-btn">+ Новый инцидент</button>
                 </div>
 
+                <div class="toolbar">
+                    <button id="btnResetData" class="ghost-btn">
+                        Сбросить демо-данные
+                    </button>
+                </div>
+
                 <div class="filters-row">
-                    <label>С:</label><input type="date" id="filterFrom">
-                    <label>По:</label><input type="date" id="filterTo">
-                    <label>Статус:</label>
-                    <select id="filterStatus">
-                        <option value="">Все</option>
-                    </select>
-                    <label>Приоритет:</label>
-                    <select id="filterPriority">
-                        <option value="">Все</option>
-                    </select>
-                    <button id="btnApplyFilters" class="secondary-btn">Применить</button>
-                    <button id="btnResetFilters" class="ghost-btn">Сбросить</button>
+                    <div class="form-group">
+                        <label for="filterFrom">Дата от:</label>
+                        <input type="date" id="filterFrom">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterTo">Дата до:</label>
+                        <input type="date" id="filterTo">
+                    </div>
+                    <div class="form-group">
+                        <label for="filterStatus">Статус:</label>
+                        <select id="filterStatus">
+                            <option value="">Все</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filterPriority">Приоритет:</label>
+                        <select id="filterPriority">
+                            <option value="">Все</option>
+                        </select>
+                    </div>
+                    <button id="btnApplyFilters" class="secondary-btn">
+                        Применить фильтры
+                    </button>
+                    <button id="btnResetFilters" class="ghost-btn">
+                        Сбросить
+                    </button>
                 </div>
 
                 <div class="table-card">
@@ -130,6 +222,8 @@
                     <h2>Клиенты</h2>
                     <button id="btnNewClient" class="primary-btn">+ Новый клиент</button>
                 </div>
+
+
                 <div class="table-card">
                     <table>
                         <thead>
@@ -149,209 +243,239 @@
                 </div>
             </section>
 
-            <!-- ОТЧЁТЫ -->
-            <section id="reportsView" class="view">
-                <div class="view-header">
-                    <h2>Отчёты</h2>
-                </div>
-
-                <div class="reports-actions">
-                    <button id="btnDownloadSummaryTxt" class="secondary-btn">
-                        Скачать сводный отчёт (.txt)
-                    </button>
-                    <button id="btnDownloadRegisterTxt" class="ghost-btn">
-                        Скачать журнал инцидентов (.txt)
-                    </button>
-                </div>
-
-                <div class="charts">
-                    <div class="chart-card">
-                        <h3>Инциденты по типам</h3>
-                        <canvas id="chartByType"></canvas>
-                        <div class="empty-placeholder" id="chartTypeEmpty">
-                            Недостаточно данных для построения диаграммы.
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <h3>Соблюдение SLA</h3>
-                        <canvas id="chartSla"></canvas>
-                        <div class="empty-placeholder" id="chartSlaEmpty">
-                            Недостаточно данных для построения диаграммы.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="charts" style="margin-top:12px;">
-                    <div class="chart-card">
-                        <h3>Динамика инцидентов (последние 30 дней)</h3>
-                        <canvas id="chartTrend"></canvas>
-                        <div class="empty-placeholder" id="chartTrendEmpty">
-                            Недостаточно данных для построения тренда.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="calendar-layout">
-                    <div class="calendar-card">
-                        <h3>Календарь SLA</h3>
-                        <div id="slaCalendar" class="sla-calendar"></div>
-                        <div class="calendar-legend">
-                            <span class="legend-item legend-ok">
-                                <span class="legend-dot"></span> SLA соблюдён
-                            </span>
-                            <span class="legend-item legend-violation">
-                                <span class="legend-dot"></span> Нарушения
-                            </span>
-                            <span class="legend-item legend-open">
-                                <span class="legend-dot"></span> Открытые
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="calendar-card">
-                        <h3>Heatmap активности (последние 35 дней)</h3>
-                        <div id="heatmapGrid" class="heatmap-grid"></div>
-                        <small class="hint-line">
-                            Интенсивность цвета соответствует количеству инцидентов за день.
-                        </small>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ОТЧЁТЫ ПО КЛИЕНТАМ -->
-            <section id="clientReportsView" class="view">
-                <div class="view-header">
-                    <h2>Отчёты по клиентам</h2>
-                </div>
-
-                <div class="table-card">
-                    <label>Клиент:</label>
-                    <select id="clientReportSelect"></select>
-
-                    <button id="btnGenerateClientReport"
-                            class="secondary-btn"
-                            style="margin-left:10px;">
-                        Сформировать отчёт
-                    </button>
-                    <button id="btnDownloadClientCsv"
-                            class="ghost-btn"
-                            style="margin-left:8px;">
-                        Скачать данные (.csv)
-                    </button>
-                </div>
-
-                <div class="table-card">
-                    <h3>KPI по клиенту</h3>
-                    <div class="kpi-row">
-                        <div class="kpi-item">
-                            <div class="kpi-label">Всего инцидентов</div>
-                            <div id="clientKpiTotal" class="kpi-value">—</div>
-                        </div>
-                        <div class="kpi-item">
-                            <div class="kpi-label">SLA в срок</div>
-                            <div id="clientKpiSlaRate" class="kpi-value">—</div>
-                        </div>
-                        <div class="kpi-item">
-                            <div class="kpi-label">Среднее время решения</div>
-                            <div id="clientKpiAvgResolution" class="kpi-value">—</div>
-                        </div>
-                        <div class="kpi-item">
-                            <div class="kpi-label">Топ-типы инцидентов</div>
-                            <div id="clientKpiTopTypes" class="kpi-value kpi-value-small">—</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="table-card">
-                    <h3>Текстовый отчёт</h3>
-                    <pre id="clientReportPreview" class="report-preview"></pre>
-
-                    <button id="btnDownloadClientReport"
-                            class="primary-btn"
-                            style="margin-top:10px; display:none;">
-                         Скачать отчёт (.doc)
-                    </button>
-                </div>
-
-                <!-- Инфографика по выбранному клиенту -->
-                <div class="charts">
-                    <div class="chart-card">
-                        <h3>Инциденты по типам (клиент)</h3>
-                        <canvas id="clientChartByType"></canvas>
-                        <div class="empty-placeholder" id="clientChartTypeEmpty">
-                            Недостаточно данных для построения диаграммы.
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <h3>SLA по инцидентам клиента</h3>
-                        <canvas id="clientChartSla"></canvas>
-                        <div class="empty-placeholder" id="clientChartSlaEmpty">
-                            Недостаточно данных для построения диаграммы.
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- СПРАВОЧНИКИ -->
-            <section id="directoriesView" class="view">
-                <div class="view-header">
-                    <h2>Справочники</h2>
-                </div>
-
-                <div class="table-card">
-                    <h3>Типы Инцидентов</h3>
-                    <button id="btnAddIncidentType" class="primary-btn" style="margin-bottom:10px;">
-                        + Добавить тип
-                    </button>
-                    <table>
-                        <thead>
-                        <tr><th>ID</th><th>Название</th><th>Действия</th></tr>
-                        </thead>
-                        <tbody id="incidentTypesTableBody"></tbody>
-                    </table>
-                </div>
-
-                <div class="table-card">
-                    <h3>Статусы</h3>
-                    <table>
-                        <thead>
-                        <tr><th>ID</th><th>Название</th></tr>
-                        </thead>
-                        <tbody id="statusesTableBody"></tbody>
-                    </table>
-                </div>
-
-                <div class="table-card">
-                    <h3>Приоритеты</h3>
-                    <table>
-                        <thead>
-                        <tr><th>ID</th><th>Название</th><th>SLA, часов</th></tr>
-                        </thead>
-                        <tbody id="prioritiesTableBody"></tbody>
-                    </table>
-                </div>
-
-                <div class="table-card">
-                    <h3>Линии поддержки</h3>
-                    <table>
-                        <thead>
-                        <tr><th>ID</th><th>Название</th></tr>
-                        </thead>
-                        <tbody id="supportLinesTableBody"></tbody>
-                    </table>
-                </div>
-            </section>
-        </main>
-
-        <footer class="app-footer">
-            <button id="btnResetData" class="ghost-btn small">
-                Сбросить демо-данные
-            </button>
-            <span class="footer-note">
-                Учебное приложение для практики «Управление инцидентами в системах ДБО».
-            </span>
-        </footer>
+<!-- ОТЧЁТЫ (общие + по клиентам) -->
+<section id="reportsView" class="view">
+    <div class="view-header">
+        <h2>Отчёты</h2>
     </div>
+
+    <!-- Подменю отчётов -->
+    <div class="subnav">
+        <button class="subnav-btn report-tab active" data-report="reportsGeneralView">
+            Общие отчёты
+        </button>
+        <button class="subnav-btn report-tab" data-report="reportsClientView">
+            Отчёты по клиентам
+        </button>
+    </div>
+
+    <!-- СТРАНИЦА: общие отчёты -->
+    <div id="reportsGeneralView" class="report-view active">
+        <div class="reports-actions">
+            <button id="btnDownloadSummaryTxt" class="secondary-btn">
+                Скачать сводный отчёт (.txt)
+            </button>
+            <button id="btnDownloadRegisterTxt" class="ghost-btn">
+                Скачать журнал инцидентов (.txt)
+            </button>
+        </div>
+
+        <div class="charts">
+            <div class="chart-card">
+                <h3>Инциденты по типам</h3>
+                <canvas id="chartByType"></canvas>
+                <div class="empty-placeholder" id="chartTypeEmpty">
+                    Недостаточно данных для построения диаграммы.
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>Соблюдение SLA</h3>
+                <canvas id="chartSla"></canvas>
+                <div class="empty-placeholder" id="chartSlaEmpty">
+                    Недостаточно данных для построения диаграммы.
+                </div>
+            </div>
+        </div>
+
+        <div class="charts" style="margin-top:12px;">
+            <div class="chart-card">
+                <h3>Динамика инцидентов (последние 30 дней)</h3>
+                <canvas id="chartTrend"></canvas>
+                <div class="empty-placeholder" id="chartTrendEmpty">
+                    Недостаточно данных для построения тренда.
+                </div>
+            </div>
+        </div>
+
+        <div class="calendar-layout">
+            <div class="calendar-card">
+                <h3>Календарь SLA</h3>
+                <div id="slaCalendar" class="sla-calendar"></div>
+                <div class="calendar-legend">
+                    <span class="legend-item legend-ok">
+                        <span class="legend-dot"></span> SLA соблюдён
+                    </span>
+                    <span class="legend-item legend-violation">
+                        <span class="legend-dot"></span> Нарушения
+                    </span>
+                    <span class="legend-item legend-open">
+                        <span class="legend-dot"></span> Открытые
+                    </span>
+                </div>
+            </div>
+
+            <div class="calendar-card">
+                <h3>Heatmap активности (последние 35 дней)</h3>
+                <div id="heatmapGrid" class="heatmap-grid"></div>
+                <small class="hint-line">
+                    Интенсивность цвета соответствует количеству инцидентов за день.
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА: отчёты по клиентам -->
+    <div id="reportsClientView" class="report-view">
+        <div class="view-header" style="margin-top:0;">
+            <h3>Отчёты по клиентам</h3>
+        </div>
+
+        <div class="table-card">
+            <label>Клиент:</label>
+            <select id="clientReportSelect"></select>
+
+            <button id="btnGenerateClientReport"
+                    class="secondary-btn"
+                    style="margin-left:10px;">
+                Сформировать отчёт
+            </button>
+            <button id="btnDownloadClientCsv"
+                    class="ghost-btn"
+                    style="margin-left:8px;">
+                Скачать данные (.csv)
+            </button>
+        </div>
+
+        <div class="table-card">
+            <h3>KPI по клиенту</h3>
+            <div class="kpi-row">
+                <div class="kpi-item">
+                    <div class="kpi-label">Всего инцидентов</div>
+                    <div id="clientKpiTotal" class="kpi-value">—</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">SLA в срок</div>
+                    <div id="clientKpiSlaRate" class="kpi-value">—</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">Среднее время решения</div>
+                    <div id="clientKpiAvgResolution" class="kpi-value">—</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">Топ-типы инцидентов</div>
+                    <div id="clientKpiTopTypes" class="kpi-value kpi-value-small">—</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <h3>Текстовый отчёт</h3>
+            <pre id="clientReportPreview" class="report-preview"></pre>
+
+            <button id="btnDownloadClientReport"
+                    class="primary-btn"
+                    style="margin-top:10px; display:none;">
+                 Скачать отчёт (.doc)
+            </button>
+        </div>
+
+        <div class="charts">
+            <div class="chart-card">
+                <h3>Инциденты по типам (клиент)</h3>
+                <canvas id="clientChartByType"></canvas>
+                <div class="empty-placeholder" id="clientChartTypeEmpty">
+                    Недостаточно данных для построения диаграммы.
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>SLA по инцидентам клиента</h3>
+                <canvas id="clientChartSla"></canvas>
+                <div class="empty-placeholder" id="clientChartSlaEmpty">
+                    Недостаточно данных для построения диаграммы.
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- СПРАВОЧНИКИ -->
+<section id="directoriesView" class="view">
+    <div class="view-header">
+        <h2>Справочники</h2>
+    </div>
+
+    <!-- Подменю справочников -->
+    <div class="subnav">
+        <button class="subnav-btn dir-tab active" data-dir="dirTypesView">
+            Типы инцидентов
+        </button>
+        <button class="subnav-btn dir-tab" data-dir="dirStatusesView">
+            Статусы
+        </button>
+        <button class="subnav-btn dir-tab" data-dir="dirPrioritiesView">
+            Приоритеты
+        </button>
+        <button class="subnav-btn dir-tab" data-dir="dirSupportLinesView">
+            Линии поддержки
+        </button>
+    </div>
+
+    <!-- СТРАНИЦА: Типы инцидентов -->
+    <div id="dirTypesView" class="dir-view active">
+        <div class="table-card">
+            <h3>Типы инцидентов</h3>
+            <button id="btnAddIncidentType" class="primary-btn" style="margin-bottom:10px;">
+                + Добавить тип
+            </button>
+            <table>
+                <thead>
+                <tr><th>ID</th><th>Название</th><th>Действия</th></tr>
+                </thead>
+                <tbody id="incidentTypesTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА: Статусы -->
+    <div id="dirStatusesView" class="dir-view">
+        <div class="table-card">
+            <h3>Статусы</h3>
+            <table>
+                <thead>
+                <tr><th>ID</th><th>Название</th></tr>
+                </thead>
+                <tbody id="statusesTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА: Приоритеты -->
+    <div id="dirPrioritiesView" class="dir-view">
+        <div class="table-card">
+            <h3>Приоритеты</h3>
+            <table>
+                <thead>
+                <tr><th>ID</th><th>Название</th><th>SLA, часов</th></tr>
+                </thead>
+                <tbody id="prioritiesTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА: Линии поддержки -->
+    <div id="dirSupportLinesView" class="dir-view">
+        <div class="table-card">
+            <h3>Линии поддержки</h3>
+            <table>
+                <thead>
+                <tr><th>ID</th><th>Название</th></tr>
+                </thead>
+                <tbody id="supportLinesTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
 
     <!-- МОДАЛЬНЫЕ ОКНА -->
 

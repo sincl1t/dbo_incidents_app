@@ -1,6 +1,7 @@
 const AUTH_KEY = "dbo_incidents_auth_v1";
 
-let chartTrend, chartTrendEmpty;
+
+let chartTrend;
 let currentUser = null;
 let authState = {
     users: [],
@@ -90,7 +91,15 @@ let state = {
 };
 
 function loadAuthState() {
-    const raw = localStorage.getItem(AUTH_KEY);
+    let raw;
+    try {
+        raw = localStorage.getItem(AUTH_KEY);
+    } catch (e) {
+        console.error("localStorage недоступен для auth:", e);
+        authState = { users: [], currentUserId: null };
+        currentUser = null;
+        return;
+    }
     if (!raw) {
         authState = { users: [], currentUserId: null };
         currentUser = null;
@@ -111,6 +120,20 @@ function loadAuthState() {
 }
 function initAuth() {
     loadAuthState();
+
+    // Если нет пользователей, создаём демо-пользователя
+    if (!authState.users.length) {
+        const demoUser = {
+            id: "demo_user",
+            name: "Демо Пользователь",
+            email: "demo@bank.ru",
+            password: "demo"
+        };
+        authState.users.push(demoUser);
+        authState.currentUserId = demoUser.id;
+        currentUser = demoUser;
+        saveAuthState();
+    }
 
     const authScreen = document.getElementById("authScreen");
     const appShell = document.getElementById("appShell");
@@ -232,33 +255,57 @@ function saveAuthState() {
 }
 // загружаем состояние + содержимое справочников
 function loadState() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
+    let raw;
+    try {
+        raw = localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+        console.error("localStorage недоступен для данных:", e);
         state = seedDemoData();
+        saveState(); // важно: сразу сохраняем демо
         return;
     }
-    try {
-        const parsed = JSON.parse(raw);
-        state.clients = parsed.clients || [];
-        state.incidents = parsed.incidents || [];
 
-        if (Array.isArray(parsed.incidentTypes)) {
+    if (!raw) {
+        // нет сохранённых данных — заполняем демо-набором
+        state = seedDemoData();
+        saveState();
+        return;
+    }
+
+    try {
+        const parsed = JSON.parse(raw) || {};
+
+        state.clients = Array.isArray(parsed.clients) ? parsed.clients : [];
+        state.incidents = Array.isArray(parsed.incidents) ? parsed.incidents : [];
+
+        if (Array.isArray(parsed.incidentTypes) && parsed.incidentTypes.length) {
             INCIDENT_TYPES.splice(0, INCIDENT_TYPES.length, ...parsed.incidentTypes);
         }
-        if (Array.isArray(parsed.statuses)) {
+        if (Array.isArray(parsed.statuses) && parsed.statuses.length) {
             STATUSES.splice(0, STATUSES.length, ...parsed.statuses);
         }
-        if (Array.isArray(parsed.priorities)) {
+        if (Array.isArray(parsed.priorities) && parsed.priorities.length) {
             PRIORITIES.splice(0, PRIORITIES.length, ...parsed.priorities);
         }
-        if (Array.isArray(parsed.supportLines)) {
+        if (Array.isArray(parsed.supportLines) && parsed.supportLines.length) {
             SUPPORT_LINES.splice(0, SUPPORT_LINES.length, ...parsed.supportLines);
         }
     } catch (e) {
         console.error("Ошибка чтения данных, создаём демо:", e);
         state = seedDemoData();
+        saveState();
+        return;
+    }
+
+    // страховка: если по какой-то причине в хранилище пусто – тоже поднимем демо
+    if (!state.clients.length && !state.incidents.length) {
+        state = seedDemoData();
+        saveState();
     }
 }
+
+
+
 
 function saveState() {
     const payload = {
@@ -269,19 +316,26 @@ function saveState() {
         priorities: PRIORITIES,
         supportLines: SUPPORT_LINES
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+        console.error("Ошибка сохранения данных:", e);
+    }
 }
 
 function resetData() {
     if (!confirm("Сбросить демо-данные и перезаполнить приложение примером?")) return;
     localStorage.removeItem(STORAGE_KEY);
     state = seedDemoData();
+    saveState();
     renderAll();
 }
 
 // --- DOM-переменные ---
 
 let views, navButtons;
+let dirTabs, dirViews;
+let reportTabs, reportViews;
 let incidentsTableBody, incidentsEmpty;
 let clientsTableBody, clientsEmpty;
 let filterFrom, filterTo, filterStatus, filterPriority;
@@ -292,7 +346,8 @@ let incidentForm, clientForm, incidentTypeForm;
 let incidentTypesTableBody, statusesTableBody, prioritiesTableBody, supportLinesTableBody;
 
 let chartByType, chartSla;
-let chartTypeEmpty, chartSlaEmpty;
+let chartTypeEmpty, chartSlaEmpty, chartTrendEmpty;
+
 let clientReportSelect, clientReportPreview;
 let btnGenerateClientReport, btnDownloadClientReport, btnDownloadClientCsv;
 
@@ -314,14 +369,22 @@ function initAppAfterAuth() {
     cacheDom();
     loadState();
     initNav();
-    initFilters();
+    initSubNav();
+    initFilters();   // ← эта строка
     bindEvents();
     renderAll();
 }
 
 function cacheDom() {
     views = document.querySelectorAll(".view");
-    navButtons = document.querySelectorAll(".nav-btn");
+    // все элементы, которые реально переключают экраны
+    navButtons = document.querySelectorAll("[data-view]");
+
+    // подменю справочников и отчётов
+    dirTabs = document.querySelectorAll(".dir-tab");
+    dirViews = document.querySelectorAll(".dir-view");
+    reportTabs = document.querySelectorAll(".report-tab");
+    reportViews = document.querySelectorAll(".report-view");
 
     incidentsTableBody = document.getElementById("incidentsTableBody");
     incidentsEmpty = document.getElementById("incidentsEmpty");
@@ -348,7 +411,6 @@ function cacheDom() {
 
     chartTypeEmpty = document.getElementById("chartTypeEmpty");
     chartSlaEmpty = document.getElementById("chartSlaEmpty");
-
     chartTrendEmpty = document.getElementById("chartTrendEmpty");
 
     // отчёты по клиентам
@@ -365,33 +427,125 @@ function cacheDom() {
 
     clientChartTypeEmpty = document.getElementById("clientChartTypeEmpty");
     clientChartSlaEmpty = document.getElementById("clientChartSlaEmpty");
-
 }
 
 // --- Навигация ---
 
 function initNav() {
+    if (!navButtons) return;
+
     navButtons.forEach(btn => {
         btn.addEventListener("click", () => {
             const viewId = btn.dataset.view;
             if (!viewId) return;
+
+            // переключаем основную страницу
             views.forEach(v => v.classList.remove("active"));
-            navButtons.forEach(b => b.classList.remove("active"));
-            document.getElementById(viewId).classList.add("active");
-            btn.classList.add("active");
+            const view = document.getElementById(viewId);
+            if (view) view.classList.add("active");
+
+            // подсветка верхнего меню (кнопки .nav-btn-main)
+            document
+                .querySelectorAll(".nav-btn-main")
+                .forEach(b => b.classList.remove("active"));
+
+            if (btn.classList.contains("nav-btn-main")) {
+                btn.classList.add("active");
+            } else {
+                const group = btn.closest(".nav-group");
+                if (group) {
+                    const main = group.querySelector(".nav-btn-main");
+                    if (main) main.classList.add("active");
+                }
+            }
+
+            // если переход сразу в конкретный справочник / отчёт
+            const dirTarget = btn.dataset.dirTarget;
+            const reportTarget = btn.dataset.reportTarget;
+
+            if (dirTarget) switchDirTab(dirTarget);
+            if (reportTarget) switchReportTab(reportTarget);
         });
     });
 }
 
-// --- Фильтры ---
+function switchDirTab(targetId) {
+    if (!targetId || !dirViews || !dirTabs) return;
 
+    dirTabs.forEach(t => t.classList.remove("active"));
+    dirViews.forEach(v => v.classList.remove("active"));
+
+    const tab = Array.from(dirTabs).find(t => t.dataset.dir === targetId);
+    if (tab) tab.classList.add("active");
+
+    const view = document.getElementById(targetId);
+    if (view) view.classList.add("active");
+}
+
+function switchReportTab(targetId) {
+    if (!targetId || !reportViews || !reportTabs) return;
+
+    reportTabs.forEach(t => t.classList.remove("active"));
+    reportViews.forEach(v => v.classList.remove("active"));
+
+    const tab = Array.from(reportTabs).find(t => t.dataset.report === targetId);
+    if (tab) tab.classList.add("active");
+
+    const view = document.getElementById(targetId);
+    if (view) view.classList.add("active");
+}
+
+function initSubNav() {
+    // Справочники (клик по внутренним табам)
+    dirTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            const targetId = tab.dataset.dir;
+            if (!targetId) return;
+            switchDirTab(targetId);
+        });
+    });
+
+    // Отчёты (клик по внутренним табам)
+    reportTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            const targetId = tab.dataset.report;
+            if (!targetId) return;
+            switchReportTab(targetId);
+        });
+    });
+}
+
+
+// --- Привязка событий ---
 function initFilters() {
+    // если фильтров в разметке нет, просто выходим
+    if (!filterStatus || !filterPriority) {
+        return;
+    }
+
+    // очищаем селекты на случай повторной инициализации
+    filterStatus.innerHTML = "";
+    filterPriority.innerHTML = "";
+
+    // первый пункт — "Все статусы" / "Все приоритеты"
+    const defaultStatus = document.createElement("option");
+    defaultStatus.value = "";
+    defaultStatus.textContent = "Все статусы";
+    filterStatus.appendChild(defaultStatus);
+
+    const defaultPriority = document.createElement("option");
+    defaultPriority.value = "";
+    defaultPriority.textContent = "Все приоритеты";
+    filterPriority.appendChild(defaultPriority);
+
+    // заполняем из справочников
     STATUSES.forEach(st => {
         const opt = document.createElement("option");
         opt.value = st.id;
         opt.textContent = st.name;
         filterStatus.appendChild(opt);
     });
+
     PRIORITIES.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p.id;
@@ -400,29 +554,39 @@ function initFilters() {
     });
 }
 
-// --- Привязка событий ---
-
 function bindEvents() {
-    document.getElementById("btnNewIncident")
-        .addEventListener("click", () => openIncidentModal());
+    const btnNewIncident = document.getElementById("btnNewIncident");
+    if (btnNewIncident) {
+        btnNewIncident.addEventListener("click", () => openIncidentModal());
+    }
 
-    document.getElementById("btnNewClient")
-        .addEventListener("click", () => openClientModal());
+    const btnNewClient = document.getElementById("btnNewClient");
+    if (btnNewClient) {
+        btnNewClient.addEventListener("click", () => openClientModal());
+    }
 
-    document.getElementById("btnResetData")
-        .addEventListener("click", resetData);
+    const btnResetData = document.getElementById("btnResetData");
+    if (btnResetData) {
+        btnResetData.addEventListener("click", resetData);
+    }
 
-    document.getElementById("btnApplyFilters")
-        .addEventListener("click", renderIncidentsTable);
+    const btnApplyFilters = document.getElementById("btnApplyFilters");
+    if (btnApplyFilters) {
+        btnApplyFilters.addEventListener("click", renderIncidentsTable);
+    }
 
-    document.getElementById("btnResetFilters")
-        .addEventListener("click", () => {
+    const btnResetFilters = document.getElementById("btnResetFilters");
+    if (btnResetFilters) {
+        btnResetFilters.addEventListener("click", () => {
             filterFrom.value = "";
             filterTo.value = "";
             filterStatus.value = "";
             filterPriority.value = "";
             renderIncidentsTable();
         });
+    }
+
+    // дальше — TXT-отчёты, модалки, отчёты по клиентам и т.д. как у тебя уже есть
 
     // TXT-отчёты
     const btnSummary = document.getElementById("btnDownloadSummaryTxt");
@@ -678,7 +842,7 @@ function deleteIncidentType(id) {
 }
 
 function updateUserHeader() {
-    const label = document.getElementById("currentUserLabel");
+    const label = document.getElementById("userLabel");
     if (!label) return;
     if (currentUser) {
         label.textContent = "Пользователь: " + (currentUser.name || currentUser.email);
@@ -1351,16 +1515,16 @@ function renderSlaCalendar() {
             }
             cls += " calendar-cell-" + state;
 
-            title += "\\nИнцидентов: " + stat.total;
+            title += "\nИнцидентов: " + stat.total;
             if (stat.in_time) {
-                title += "\\nВ срок: " + stat.in_time;
+                title += "\nВ срок: " + stat.in_time;
             }
             if (stat.violated || stat.violated_open) {
-                title += "\\nС нарушением: " +
+                title += "\nС нарушением: " +
                     ((stat.violated || 0) + (stat.violated_open || 0));
             }
             if (stat.open) {
-                title += "\\nОткрытых: " + stat.open;
+                title += "\nОткрытых: " + stat.open;
             }
         }
 
