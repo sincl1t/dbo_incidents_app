@@ -1,5 +1,154 @@
-const AUTH_KEY = "dbo_incidents_auth_v1";
+const TEMPLATES = {
+    sla: (ctx) => {
+        const c = ctx.client;
+        const pLines = PRIORITIES.map(
+            p => `- ${p.name}: цель решения инцидента — ${p.slaHours} ч.`
+        ).join("\n");
 
+        return `
+SLA — Соглашение об уровне сервиса
+----------------------------------
+Клиент: ${c ? c.name : "___"}
+Договор: ${c && c.contract ? c.contract : "___"}
+ИНН: ${c && c.inn ? c.inn : "___"}
+Сегмент клиента: ${c && c.segment ? c.segment : "___"}
+
+Дата составления: ${ctx.date}
+Ответственный инженер / менеджер: ${ctx.userName || "___"}
+
+1. Область действия
+   Соглашение распространяется на инциденты в системе ДБО Клиента.
+
+2. Условия и режим поддержки
+   - Каналы обращения: контакт-центр, чат-бот, личный кабинет, e-mail.
+   - Время приёма инцидентов: круглосуточно (24/7) / в рабочие часы.
+
+3. Целевые показатели SLA по приоритетам
+${pLines}
+
+4. Метрики и отчётность
+   - процент инцидентов, решённых в рамках SLA;
+   - среднее время решения инцидента;
+   - количество повторных обращений по одной и той же проблеме.
+
+5. Ответственность сторон
+   - Поставщик обязуется обеспечивать указанные показатели SLA.
+   - Клиент обязуется предоставлять необходимую информацию
+     и доступы для анализа и устранения инцидентов.
+
+Подписи сторон:
+Клиент: ______________________
+Поставщик: ___________________
+`;
+    },
+
+    request: (ctx) => {
+        const c = ctx.client;
+        return `
+Шаблон клиентского запроса
+--------------------------
+Клиент: ${c ? c.name : "___"}
+Договор: ${c && c.contract ? c.contract : "___"}
+ИНН: ${c && c.inn ? c.inn : "___"}
+Сегмент: ${c && c.segment ? c.segment : "___"}
+
+Дата обращения: ${ctx.date}
+Канал обращения: ____________________
+Контактное лицо с стороны Клиента: ____________________
+Контактные данные: _________________________________
+
+Тема / тип запроса:
+    [ ] Инцидент в системе ДБО
+    [ ] Запрос на изменение (Change Request)
+    [ ] Консультация
+    [ ] Другое: ______________________
+
+Описание проблемы / запроса:
+    __________________________________________________
+    __________________________________________________
+    __________________________________________________
+
+Ожидаемый результат Клиента:
+    __________________________________________________
+    __________________________________________________
+
+Критичность (оценка Клиента):
+    [ ] Высокая    [ ] Средняя    [ ] Низкая
+
+Приложения (логи, скриншоты, файлы):
+    __________________________________________________
+`;
+    },
+
+    daily: (ctx) => {
+        return `
+Ежедневный отчёт инженера поддержки
+-----------------------------------
+Дата: ${ctx.date}
+Инженер: ${ctx.userName || "___"}
+
+1. Обработанные инциденты
+   - Количество новых инцидентов: _______
+   - Количество закрытых инцидентов: _______
+   - Процент решений в рамках SLA: _______ %
+
+2. Ключевые работы за день
+   1) ____________________________________
+   2) ____________________________________
+   3) ____________________________________
+
+3. Наиболее критичные инциденты
+   - ID / номер тикета: ________________
+     Описание: _________________________
+     Статус: ___________________________
+
+4. Блокеры и риски
+   - ____________________________________
+   - ____________________________________
+
+5. План на следующий день
+   1) ____________________________________
+   2) ____________________________________
+   3) ____________________________________
+`;
+    }
+};
+
+function getTemplateContext() {
+    const now = new Date();
+    const ctx = {
+        date: now.toLocaleDateString("ru-RU"),
+        datetime: now.toLocaleString("ru-RU"),
+        userName: currentUser ? (currentUser.name || currentUser.email) : ""
+    };
+
+    let client = null;
+
+    if (state.clients && state.clients.length) {
+        if (templateClientSelect && templateClientSelect.value) {
+            client = state.clients.find(c => c.id === templateClientSelect.value) || null;
+        }
+        // если ничего не выбрано — берём первого клиента как дефолт
+        if (!client) {
+            client = state.clients[0];
+        }
+    }
+
+    ctx.client = client;
+    return ctx;
+}
+
+function getTemplateText(key) {
+    const generator = TEMPLATES[key];
+    if (!generator) return null;
+
+    if (typeof generator === "function") {
+        return generator(getTemplateContext());
+    }
+    return String(generator);
+}
+
+const AUTH_KEY = "dbo_incidents_auth_v1";
 
 let chartTrend;
 let currentUser = null;
@@ -347,6 +496,7 @@ let incidentTypesTableBody, statusesTableBody, prioritiesTableBody, supportLines
 
 let chartByType, chartSla;
 let chartTypeEmpty, chartSlaEmpty, chartTrendEmpty;
+let templateClientSelect;
 
 let clientReportSelect, clientReportPreview;
 let btnGenerateClientReport, btnDownloadClientReport, btnDownloadClientCsv;
@@ -379,6 +529,8 @@ function cacheDom() {
     views = document.querySelectorAll(".view");
     // все элементы, которые реально переключают экраны
     navButtons = document.querySelectorAll("[data-view]");
+
+    templateClientSelect = document.getElementById("templateClientSelect");
 
     // подменю справочников и отчётов
     dirTabs = document.querySelectorAll(".dir-tab");
@@ -585,6 +737,30 @@ function bindEvents() {
             renderIncidentsTable();
         });
     }
+    
+    document.querySelectorAll("[data-template]").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const key = btn.dataset.template;
+        openTemplateModal(key);
+    });
+});
+
+    // шаблоны: просмотр
+    document.querySelectorAll("[data-template]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const key = btn.dataset.template;
+            openTemplateModal(key);
+        });
+    });
+
+    // шаблоны: скачивание .doc
+    document.querySelectorAll("[data-template-download]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const key = btn.dataset.templateDownload;
+            downloadTemplateDoc(key);
+        });
+    });
+
 
     // дальше — TXT-отчёты, модалки, отчёты по клиентам и т.д. как у тебя уже есть
 
@@ -679,6 +855,17 @@ if (incidentTypeForm) {
             generateClientReport();
         });
     }
+
+    // модалки: template
+    const templateModal = document.getElementById("templateModal");
+    if (templateModal) {
+        document.querySelectorAll("[data-close='templateModal']").forEach(btn => {
+            btn.addEventListener("click", () => closeModal(templateModal));
+        });
+        templateModal.addEventListener("click", e => {
+            if (e.target === templateModal) closeModal(templateModal);
+        });
+    }
 }
 
 function openModal(el) {
@@ -693,6 +880,7 @@ function closeModal(el) {
 
 function renderAll() {
     renderClientsTable();
+    renderTemplateClientsSelect();
     renderIncidentsTable();
     renderDirectories();
     renderCharts();
@@ -901,6 +1089,26 @@ function renderClientReportsSelect() {
     });
 }
 
+function renderTemplateClientsSelect() {
+    if (!templateClientSelect) return;
+
+    templateClientSelect.innerHTML = "";
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = state.clients.length
+        ? "— выбрать клиента —"
+        : "Клиенты отсутствуют";
+    templateClientSelect.appendChild(placeholder);
+
+    state.clients.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        templateClientSelect.appendChild(opt);
+    });
+}
+
 function openClientModal(clientId = null) {
     const idInput = document.getElementById("clientId");
     const nameInput = document.getElementById("clientName");
@@ -967,6 +1175,7 @@ function handleClientSubmit(e) {
     saveState();
     closeModal(clientModal);
     renderClientsTable();
+    renderTemplateClientsSelect();
     renderClientReportsSelect(); // чтобы селект в отчётах обновился
 }
 
@@ -2073,4 +2282,58 @@ function downloadClientReportDoc() {
     link.href = URL.createObjectURL(blob);
     link.download = "client_report.doc";
     link.click();
+}
+function openTemplateModal(key) {
+    const title = document.getElementById("templateModalTitle");
+    const body = document.getElementById("templateModalBody");
+
+    const text = getTemplateText(key);
+
+    if (!text) {
+        title.textContent = "Ошибка";
+        body.textContent = "Шаблон не найден.";
+    } else {
+        title.textContent = "Шаблон: " + key.toUpperCase();
+        body.textContent = text;
+    }
+
+    openModal(document.getElementById("templateModal"));
+}
+function downloadTemplateDoc(key) {
+    const text = getTemplateText(key);
+    if (!text) {
+        alert("Шаблон не найден.");
+        return;
+    }
+
+    // Делаем простую HTML-обёртку, чтобы Word/Google Docs красиво открывали файл
+    const safeText = escapeHtml(text);
+    const html = `
+<html>
+<head><meta charset="UTF-8"></head>
+<body><pre style="font-family:Calibri, Arial, sans-serif; font-size:11pt;">${safeText}</pre></body>
+</html>`;
+
+    const blob = new Blob([html], { type: "application/msword" });
+    const url = URL.createObjectURL(blob);
+
+    const ctx = getTemplateContext();
+    let baseName = "template_" + key;
+    if (ctx.client) {
+        const suffix = (ctx.client.inn || ctx.client.name || "")
+            .toString()
+            .replace(/\s+/g, "_")
+            .replace(/[^\w\-]+/g, "");
+        if (suffix) baseName += "_" + suffix;
+    }
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = baseName + ".doc"; // Word-совместимый .doc, откроется и в Word, и в Google Docs
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }, 0);
 }

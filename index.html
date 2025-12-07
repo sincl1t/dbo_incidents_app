@@ -100,6 +100,12 @@
             </div>
         </div>
 
+        <div class="nav-group">
+    <button class="nav-btn nav-btn-main" data-view="templatesView">
+        Шаблоны
+    </button>
+</div>
+
         <!-- выпадающее меню "Справочники" -->
         <div class="nav-group has-submenu">
             <button class="nav-btn nav-btn-main" type="button">
@@ -477,6 +483,59 @@
     </div>
 </section>
 
+<section id="templatesView" class="view">
+    <div class="view-header">
+        <h2>Шаблоны документов</h2>
+    </div>
+
+    <div class="table-card">
+        <h3>Контекст для автозаполнения</h3>
+        <div class="filters-row">
+            <div class="form-group">
+                <label for="templateClientSelect">Клиент (для SLA и запросов):</label>
+                <select id="templateClientSelect">
+                    <option value="">— не выбран —</option>
+                </select>
+            </div>
+        </div>
+        <small>
+            Будут автоматически подставляться: название клиента, договор, ИНН, сегмент,
+            текущая дата и имя пользователя системы.
+        </small>
+    </div>
+
+    <div class="table-card">
+        <h3>SLA (соглашение об уровне сервиса)</h3>
+        <button class="secondary-btn" data-template="sla">
+            📄 Открыть заполненный шаблон
+        </button>
+        <button class="primary-btn" data-template-download="sla">
+            ⬇ Скачать (.doc)
+        </button>
+    </div>
+
+    <div class="table-card">
+        <h3>Шаблон клиентского запроса</h3>
+        <button class="secondary-btn" data-template="request">
+            📄 Открыть заполненный шаблон
+        </button>
+        <button class="primary-btn" data-template-download="request">
+            ⬇ Скачать (.doc)
+        </button>
+    </div>
+
+    <div class="table-card">
+        <h3>Ежедневный отчёт инженера</h3>
+        <button class="secondary-btn" data-template="daily">
+            📄 Открыть заполненный шаблон
+        </button>
+        <button class="primary-btn" data-template-download="daily">
+            ⬇ Скачать (.doc)
+        </button>
+    </div>
+</section>
+
+
     <!-- МОДАЛЬНЫЕ ОКНА -->
 
     <!-- Модалка инцидента -->
@@ -606,3 +665,15 @@
     <script src="app.js"></script>
 </body>
 </html>
+
+<div id="templateModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="templateModalTitle">Шаблон</h3>
+            <button class="ghost-btn small" data-close="templateModal">✕</button>
+        </div>
+        <div class="modal-body">
+            <pre id="templateModalBody" class="report-preview"></pre>
+        </div>
+    </div>
+</div>
