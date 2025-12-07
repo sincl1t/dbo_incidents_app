@@ -617,9 +617,38 @@ function initNav() {
 
             if (dirTarget) switchDirTab(dirTarget);
             if (reportTarget) switchReportTab(reportTarget);
+                        if (dirTarget) switchDirTab(dirTarget);
+            if (reportTarget) switchReportTab(reportTarget);
+
+            // после выбора пункта подменю — закрываем все раскрытые меню
+            document.querySelectorAll(".nav-group.has-submenu")
+                .forEach(g => g.classList.remove("open"));
+
         });
     });
+        // Клик по "Отчёты" / "Справочники" — раскрыть / свернуть подменю
+    document.querySelectorAll(".nav-group.has-submenu > .nav-btn-main")
+        .forEach(mainBtn => {
+            mainBtn.addEventListener("click", (e) => {
+                e.stopPropagation(); // чтобы клик не улетел в обработчик "клик снаружи"
+
+                const group = mainBtn.closest(".nav-group.has-submenu");
+                if (!group) return;
+
+                const isOpen = group.classList.contains("open");
+
+                // закрываем все подменю перед открытием нужного
+                document.querySelectorAll(".nav-group.has-submenu")
+                    .forEach(g => g.classList.remove("open"));
+
+                if (!isOpen) {
+                    group.classList.add("open");
+                }
+            });
+        });
+
 }
+
 
 function switchDirTab(targetId) {
     if (!targetId || !dirViews || !dirTabs) return;
@@ -866,6 +895,15 @@ if (incidentTypeForm) {
             if (e.target === templateModal) closeModal(templateModal);
         });
     }
+
+    // Закрытие подменю по клику вне их области
+    document.addEventListener("click", (e) => {
+        const insideDropdown = e.target.closest(".nav-group.has-submenu");
+        if (!insideDropdown) {
+            document.querySelectorAll(".nav-group.has-submenu")
+                .forEach(g => g.classList.remove("open"));
+        }
+    });
 }
 
 function openModal(el) {

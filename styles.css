@@ -87,9 +87,9 @@ body {
 /* выпадающее меню */
 .nav-submenu {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 4px); /* чтобы меню было сразу под кнопкой */
     left: 0;
-    margin-top: 4px;
+    /* margin-top: 4px;  больше не нужно */
     min-width: 200px;
     padding: 6px;
     border-radius: 12px;
@@ -102,9 +102,12 @@ body {
     z-index: 20;
 }
 
-.nav-group.has-submenu:hover .nav-submenu {
+/* Показывать подменю только если у nav-group есть класс .open */
+.nav-group.has-submenu.open .nav-submenu {
     display: flex;
 }
+
+
 
 .nav-sub-btn {
     border: none;
