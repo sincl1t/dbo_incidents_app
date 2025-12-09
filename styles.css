@@ -594,4 +594,151 @@ tbody tr:nth-child(even) { background: #030712; }
     text-overflow: ellipsis;
     overflow: hidden;
 }
+.filters-row.small {
+    margin-bottom: 8px;
+    gap: 8px;
+    font-size: 12px;
+    align-items: flex-end;
+}
+
+.filters-row.small .form-group label {
+    font-size: 11px;
+}
+
+.filters-row.small .form-group input,
+.filters-row.small .form-group select {
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
+/* Calendar Styles */
+.calendar-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.calendar-controls h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #e5e7eb;
+}
+
+.calendar-grid {
+    background: #020617;
+    border-radius: 12px;
+    border: 1px solid #111827;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.calendar-weekdays div {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9ca3af;
+    padding: 8px 0;
+}
+
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-day {
+    min-height: 80px;
+    border-radius: 8px;
+    padding: 4px;
+    background: #030712;
+    border: 1px solid #111827;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.calendar-day:hover {
+    background: #0f172a;
+}
+
+.calendar-day-other-month {
+    opacity: 0.4;
+}
+
+.calendar-day-today {
+    border-color: #4f46e5;
+    background: rgba(79, 70, 229, 0.1);
+}
+
+.calendar-day-has-incidents {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.calendar-day-number {
+    font-size: 12px;
+    font-weight: 600;
+    color: #e5e7eb;
+    margin-bottom: 4px;
+}
+
+.calendar-incidents {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.calendar-incident {
+    font-size: 10px;
+    background: rgba(239, 68, 68, 0.2);
+    border-radius: 3px;
+    padding: 2px 4px;
+    color: #fca5a5;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-incident:hover {
+    background: rgba(239, 68, 68, 0.3);
+}
+
+.calendar-incident-more {
+    font-size: 9px;
+    color: #9ca3af;
+    text-align: center;
+    padding: 1px;
+}
+
+.calendar-legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+
+.incident-dot {
+    background: rgba(239, 68, 68, 0.8);
+}
+
+.today-dot {
+    background: #4f46e5;
+}
 

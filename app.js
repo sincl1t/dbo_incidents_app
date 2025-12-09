@@ -1,9 +1,9 @@
 const TEMPLATES = {
     sla: (ctx) => {
         const c = ctx.client;
-        const pLines = PRIORITIES.map(
-            p => `- ${p.name}: цель решения инцидента — ${p.slaHours} ч.`
-        ).join("\n");
+        const pLines = PRIORITIES
+            .map(p => `- ${p.name}: цель решения инцидента — ${p.slaHours} ч.`)
+            .join("\n");
 
         return `
 SLA — Соглашение об уровне сервиса
@@ -114,6 +114,19 @@ ${pLines}
     }
 };
 
+
+// --- Справочники  ---
+
+const INCIDENT_TYPES = [    { id: "availability", name: "Недоступность сервиса" },    { id: "degradation", name: "Деградация производительности" },    { id: "functional", name: "Функциональный сбой" },    { id: "user_error", name: "Ошибка клиента" }];
+
+const PRIORITIES = [    { id: "p1", name: "P1 — критический", slaHours: 4 },    { id: "p2", name: "P2 — высокий", slaHours: 8 },    { id: "p3", name: "P3 — средний", slaHours: 24 },    { id: "p4", name: "P4 — низкий", slaHours: 72 }];
+
+const STATUSES = [    { id: "new", name: "Новый" },    { id: "in_progress", name: "В работе" },    { id: "waiting_client", name: "Ожидает клиента" },    { id: "waiting_dev", name: "Ожидает разработчика" },    { id: "resolved", name: "Решён" },    { id: "closed", name: "Закрыт" }];
+
+const CHANNELS = [    { id: "call", name: "Контакт-центр" },    { id: "chatbot", name: "Чат-бот" },    { id: "monitoring", name: "Мониторинг" },    { id: "email", name: "E-mail" },    { id: "lk", name: "Личный кабинет" }];
+
+const SUPPORT_LINES = [    { id: "l1", name: "L1 — Первая линия" },    { id: "l2", name: "L2 — Вторая линия" },    { id: "l3", name: "L3 — Третья линия" },    { id: "vendor", name: "Вендор" }];
+
 function getTemplateContext() {
     const now = new Date();
     const ctx = {
@@ -158,18 +171,6 @@ let authState = {
 };
 
 const STORAGE_KEY = "dbo_incidents_demo_v3";
-
-// --- Справочники  ---
-
-const INCIDENT_TYPES = [    { id: "availability", name: "Недоступность сервиса" },    { id: "degradation", name: "Деградация производительности" },    { id: "functional", name: "Функциональный сбой" },    { id: "user_error", name: "Ошибка клиента" }];
-
-const PRIORITIES = [    { id: "p1", name: "P1 — критический", slaHours: 4 },    { id: "p2", name: "P2 — высокий", slaHours: 8 },    { id: "p3", name: "P3 — средний", slaHours: 24 },    { id: "p4", name: "P4 — низкий", slaHours: 72 }];
-
-const STATUSES = [    { id: "new", name: "Новый" },    { id: "in_progress", name: "В работе" },    { id: "waiting_client", name: "Ожидает клиента" },    { id: "waiting_dev", name: "Ожидает разработчика" },    { id: "resolved", name: "Решён" },    { id: "closed", name: "Закрыт" }];
-
-const CHANNELS = [    { id: "call", name: "Контакт-центр" },    { id: "chatbot", name: "Чат-бот" },    { id: "monitoring", name: "Мониторинг" },    { id: "email", name: "E-mail" },    { id: "lk", name: "Личный кабинет" }];
-
-const SUPPORT_LINES = [    { id: "l1", name: "L1 — Первая линия" },    { id: "l2", name: "L2 — Вторая линия" },    { id: "l3", name: "L3 — Третья линия" },    { id: "vendor", name: "Вендор" }];
 
 function generateId() {
     return "id_" + Math.random().toString(36).slice(2, 10);
@@ -439,6 +440,7 @@ function loadState() {
         if (Array.isArray(parsed.supportLines) && parsed.supportLines.length) {
             SUPPORT_LINES.splice(0, SUPPORT_LINES.length, ...parsed.supportLines);
         }
+
     } catch (e) {
         console.error("Ошибка чтения данных, создаём демо:", e);
         state = seedDemoData();
@@ -498,7 +500,15 @@ let chartByType, chartSla;
 let chartTypeEmpty, chartSlaEmpty, chartTrendEmpty;
 let templateClientSelect;
 
+let typeChartModeSelect, slaChartModeSelect;
+let heatmapDaysSelect, heatmapModeSelect;
+
+// фильтры для тренд-графика
+let trendPeriodSelect, trendFromInput, trendToInput;
+let trendFromGroup, trendToGroup, btnTrendApply;
+
 let clientReportSelect, clientReportPreview;
+
 let btnGenerateClientReport, btnDownloadClientReport, btnDownloadClientCsv;
 
 let clientChartByType, clientChartSla;
@@ -509,6 +519,10 @@ let clientKpiTotal, clientKpiSlaRate, clientKpiAvgResolution, clientKpiTopTypes;
 // для CSV
 let currentClientForReport = null;
 let currentClientIncidents = [];
+
+// Calendar variables
+let calendarCurrentDate = new Date();
+let calendarDays, calendarTitle, btnPrevMonth, btnNextMonth, btnNewIncidentFromCalendar;
 
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -565,6 +579,12 @@ function cacheDom() {
     chartSlaEmpty = document.getElementById("chartSlaEmpty");
     chartTrendEmpty = document.getElementById("chartTrendEmpty");
 
+    trendPeriodSelect = document.getElementById("trendPeriod");
+    trendFromInput = document.getElementById("trendFrom");
+    trendToInput = document.getElementById("trendTo");
+    trendFromGroup = document.getElementById("trendFromGroup");
+    trendToGroup = document.getElementById("trendToGroup");
+    btnTrendApply = document.getElementById("btnTrendApply");
     // отчёты по клиентам
     clientReportSelect = document.getElementById("clientReportSelect");
     clientReportPreview = document.getElementById("clientReportPreview");
@@ -579,6 +599,27 @@ function cacheDom() {
 
     clientChartTypeEmpty = document.getElementById("clientChartTypeEmpty");
     clientChartSlaEmpty = document.getElementById("clientChartSlaEmpty");
+
+    // Calendar elements
+    calendarDays = document.getElementById("calendarDays");
+    calendarTitle = document.getElementById("calendarTitle");
+    btnPrevMonth = document.getElementById("btnPrevMonth");
+    btnNextMonth = document.getElementById("btnNextMonth");
+    btnNewIncidentFromCalendar = document.getElementById("btnNewIncidentFromCalendar");
+     chartTrendEmpty = document.getElementById("chartTrendEmpty");
+
+    trendPeriodSelect = document.getElementById("trendPeriod");
+    trendFromInput = document.getElementById("trendFrom");
+    trendToInput = document.getElementById("trendTo");
+    trendFromGroup = document.getElementById("trendFromGroup");
+    trendToGroup = document.getElementById("trendToGroup");
+    btnTrendApply = document.getElementById("btnTrendApply");
+
+    // НОВОЕ:
+    typeChartModeSelect = document.getElementById("typeChartMode");
+    slaChartModeSelect = document.getElementById("slaChartMode");
+    heatmapDaysSelect = document.getElementById("heatmapDays");
+    heatmapModeSelect = document.getElementById("heatmapMode");
 }
 
 // --- Навигация ---
@@ -614,12 +655,8 @@ function initNav() {
             // если переход сразу в конкретный справочник / отчёт
             const dirTarget = btn.dataset.dirTarget;
             const reportTarget = btn.dataset.reportTarget;
-
             if (dirTarget) switchDirTab(dirTarget);
             if (reportTarget) switchReportTab(reportTarget);
-                        if (dirTarget) switchDirTab(dirTarget);
-            if (reportTarget) switchReportTab(reportTarget);
-
             // после выбора пункта подменю — закрываем все раскрытые меню
             document.querySelectorAll(".nav-group.has-submenu")
                 .forEach(g => g.classList.remove("open"));
@@ -756,16 +793,61 @@ function bindEvents() {
         btnApplyFilters.addEventListener("click", renderIncidentsTable);
     }
 
-    const btnResetFilters = document.getElementById("btnResetFilters");
-    if (btnResetFilters) {
-        btnResetFilters.addEventListener("click", () => {
-            filterFrom.value = "";
-            filterTo.value = "";
-            filterStatus.value = "";
-            filterPriority.value = "";
-            renderIncidentsTable();
-        });
-    }
+const btnResetFilters = document.getElementById("btnResetFilters");
+if (btnResetFilters) {
+    btnResetFilters.addEventListener("click", () => {
+        filterFrom.value = "";
+        filterTo.value = "";
+        filterStatus.value = "";
+        filterPriority.value = "";
+        renderIncidentsTable();
+    });
+}
+// НОВОЕ: режимы диаграмм
+if (typeChartModeSelect) {
+    typeChartModeSelect.addEventListener("change", () => {
+        renderChartByType();
+    });
+}
+
+if (slaChartModeSelect) {
+    slaChartModeSelect.addEventListener("change", () => {
+        renderChartSla();
+    });
+}
+
+if (heatmapDaysSelect) {
+    heatmapDaysSelect.addEventListener("change", () => {
+        renderHeatmap();
+    });
+}
+
+if (heatmapModeSelect) {
+    heatmapModeSelect.addEventListener("change", () => {
+        renderHeatmap();
+    });
+}
+
+// выбор периода для графика "Динамика инцидентов"
+if (trendPeriodSelect) {
+    trendPeriodSelect.addEventListener("change", () => {
+        const isCustom = trendPeriodSelect.value === "custom";
+
+        if (trendFromGroup) trendFromGroup.style.display = isCustom ? "block" : "none";
+        if (trendToGroup) trendToGroup.style.display = isCustom ? "block" : "none";
+
+        if (!isCustom) {
+            renderChartTrend();
+        }
+    });
+}
+
+
+if (btnTrendApply) {
+    btnTrendApply.addEventListener("click", () => {
+        renderChartTrend();
+    });
+}
     
     document.querySelectorAll("[data-template]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -773,22 +855,6 @@ function bindEvents() {
         openTemplateModal(key);
     });
 });
-
-    // шаблоны: просмотр
-    document.querySelectorAll("[data-template]").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const key = btn.dataset.template;
-            openTemplateModal(key);
-        });
-    });
-
-    // шаблоны: скачивание .doc
-    document.querySelectorAll("[data-template-download]").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const key = btn.dataset.templateDownload;
-            downloadTemplateDoc(key);
-        });
-    });
 
 
     // дальше — TXT-отчёты, модалки, отчёты по клиентам и т.д. как у тебя уже есть
@@ -896,6 +962,25 @@ if (incidentTypeForm) {
         });
     }
 
+    // Calendar events
+    if (btnPrevMonth) {
+        btnPrevMonth.addEventListener("click", () => {
+            calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() - 1);
+            renderCalendar();
+        });
+    }
+
+    if (btnNextMonth) {
+        btnNextMonth.addEventListener("click", () => {
+            calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() + 1);
+            renderCalendar();
+        });
+    }
+
+    if (btnNewIncidentFromCalendar) {
+        btnNewIncidentFromCalendar.addEventListener("click", () => openIncidentModal());
+    }
+
     // Закрытие подменю по клику вне их области
     document.addEventListener("click", (e) => {
         const insideDropdown = e.target.closest(".nav-group.has-submenu");
@@ -923,6 +1008,7 @@ function renderAll() {
     renderDirectories();
     renderCharts();
     renderClientReportsSelect();
+    renderCalendar();
 }
 
 // --- Справочники (таблицы) ---
@@ -1434,7 +1520,11 @@ function handleIncidentSubmit(e) {
 }
 
 // --- Отчёты ---
-
+function getAnalyticsIncidents() {
+    // пока просто возвращаем все инциденты,
+    // позже можно сюда подвязать typeChartMode / slaChartMode
+    return state.incidents || [];
+}
 function renderCharts() {
     renderChartByType();
     renderChartSla();
@@ -1448,23 +1538,65 @@ function renderChartByType() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
 
-    const incidents = state.incidents || [];
+    const incidents = getAnalyticsIncidents();
     if (!incidents.length) {
         chartTypeEmpty.style.display = "block";
         if (chartByType) chartByType.destroy();
         return;
     }
 
-    const counts = {};
-    incidents.forEach(i => {
-        counts[i.typeId] = (counts[i.typeId] || 0) + 1;
-    });
+    const mode = typeChartModeSelect ? typeChartModeSelect.value : "count";
 
-    const labels = Object.keys(counts).map(id => {
-        const t = INCIDENT_TYPES.find(x => x.id === id);
-        return t ? t.name : id;
-    });
-    const data = Object.values(counts);
+    let labels = [];
+    let data = [];
+    let chartType = "pie";
+    let usePercentScale = false;
+
+    if (mode === "sla") {
+        // Процент нарушений SLA по типам
+        const statsByType = {};
+
+        incidents.forEach(inc => {
+            const status = evaluateIncidentSla(inc);
+            if (!status) return;
+
+            const typeId = inc.typeId || "other";
+            if (!statsByType[typeId]) {
+                statsByType[typeId] = { total: 0, violated: 0 };
+            }
+
+            // считаем только те, где SLA вообще применим
+            if (status === "in_time" || status === "violated" || status === "violated_open") {
+                statsByType[typeId].total++;
+            }
+            if (status === "violated" || status === "violated_open") {
+                statsByType[typeId].violated++;
+            }
+        });
+
+        Object.entries(statsByType).forEach(([typeId, s]) => {
+            if (!s.total) return;
+            const t = INCIDENT_TYPES.find(x => x.id === typeId);
+            labels.push(t ? t.name : typeId);
+            const percent = Math.round((s.violated / s.total) * 100);
+            data.push(percent);
+        });
+
+        chartType = "bar";
+        usePercentScale = true;
+    } else {
+        // Обычное распределение по количеству
+        const counts = {};
+        incidents.forEach(i => {
+            counts[i.typeId] = (counts[i.typeId] || 0) + 1;
+        });
+
+        labels = Object.keys(counts).map(id => {
+            const t = INCIDENT_TYPES.find(x => x.id === id);
+            return t ? t.name : id;
+        });
+        data = Object.values(counts);
+    }
 
     if (!data.length) {
         chartTypeEmpty.style.display = "block";
@@ -1475,27 +1607,48 @@ function renderChartByType() {
     chartTypeEmpty.style.display = "none";
     if (chartByType) chartByType.destroy();
 
+    const options = {
+        plugins: {
+            legend: { labels: { color: "#e5e7eb" } },
+            tooltip: {}
+        }
+    };
+
+    if (chartType === "bar" && usePercentScale) {
+        options.scales = {
+            x: { ticks: { color: "#e5e7eb" } },
+            y: {
+                ticks: {
+                    color: "#e5e7eb",
+                    callback: v => v + "%"
+                },
+                min: 0,
+                max: 100
+            }
+        };
+    }
+
     chartByType = new Chart(ctx, {
-        type: "pie",
+        type: chartType,
         data: {
             labels,
-            datasets: [{ data }]
+            datasets: [{
+                data
+            }]
         },
-        options: {
-            plugins: {
-                legend: { labels: { color: "#e5e7eb" } }
-            }
-        }
+        options
     });
 }
+
 
 function renderChartSla() {
     const canvas = document.getElementById("chartSla");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
 
-    const incidents = state.incidents || [];
+    const incidents = getAnalyticsIncidents();
     const closed = incidents.filter(i => i.closed && i.created);
+
     if (!closed.length) {
         chartSlaEmpty.style.display = "block";
         if (chartSla) chartSla.destroy();
@@ -1555,19 +1708,90 @@ function renderChartTrend() {
         return;
     }
 
-    const days = 30;
+    // --- определяем диапазон дат ---
+    let from, to;
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    if (trendPeriodSelect && trendPeriodSelect.value === "custom") {
+        // произвольный диапазон: если поля пустые — берём мин/макс по данным
+        const allDates = incidents
+            .map(i => toDate(i.created))
+            .filter(Boolean);
+
+        if (!allDates.length) {
+            chartTrendEmpty.style.display = "block";
+            if (chartTrend) chartTrend.destroy();
+            return;
+        }
+
+        let minDate = new Date(Math.min.apply(null, allDates));
+        let maxDate = new Date(Math.max.apply(null, allDates));
+        minDate.setHours(0, 0, 0, 0);
+        maxDate.setHours(23, 59, 59, 999);
+
+        if (trendFromInput && trendFromInput.value) {
+            from = new Date(trendFromInput.value);
+            from.setHours(0, 0, 0, 0);
+        } else {
+            from = minDate;
+        }
+
+        if (trendToInput && trendToInput.value) {
+            to = new Date(trendToInput.value);
+            to.setHours(23, 59, 59, 999);
+        } else {
+            to = maxDate;
+        }
+
+        if (from > to) {
+            const tmp = from;
+            from = to;
+            to = tmp;
+        }
+    } else {
+        // предустановленные периоды: N последних дней
+        let days = 30;
+        if (trendPeriodSelect) {
+            const v = parseInt(trendPeriodSelect.value, 10);
+            if (!isNaN(v) && v > 0) {
+                days = v;
+            }
+        }
+        to = new Date(today);
+        to.setHours(23, 59, 59, 999);
+        from = new Date(today);
+        from.setDate(from.getDate() - (days - 1));
+        from.setHours(0, 0, 0, 0);
+    }
+
+    // фильтруем инциденты по диапазону
+    const filtered = incidents.filter(inc => {
+        const d = toDate(inc.created);
+        if (!d) return false;
+        return d >= from && d <= to;
+    });
+
+    if (!filtered.length) {
+        chartTrendEmpty.style.display = "block";
+        if (chartTrend) chartTrend.destroy();
+        return;
+    }
+
+    // строим список дней от from до to
     const dates = [];
-    for (let i = days - 1; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
-        dates.push(d);
+    const start = new Date(from);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(to);
+    end.setHours(0, 0, 0, 0);
+
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(new Date(d));
     }
 
     const countsByKey = {};
-    incidents.forEach(inc => {
+    filtered.forEach(inc => {
         const d = toDate(inc.created);
         if (!d) return;
         d.setHours(0, 0, 0, 0);
@@ -1583,7 +1807,9 @@ function renderChartTrend() {
         const key = d.toISOString().slice(0, 10);
         const c = countsByKey[key] || 0;
         totalSum += c;
-        labels.push(d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }));
+        labels.push(
+            d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" })
+        );
         data.push(c);
     });
 
@@ -1592,6 +1818,9 @@ function renderChartTrend() {
         if (chartTrend) chartTrend.destroy();
         return;
     }
+
+    chartTrendEmpty.style.display = "none";
+    if (chartTrend) chartTrend.destroy();
 
     chartTrend = new Chart(ctx, {
         type: "line",
@@ -1605,12 +1834,17 @@ function renderChartTrend() {
         options: {
             plugins: { legend: { display: false } },
             scales: {
-                x: { ticks: { color: "#e5e7eb", maxRotation: 0, autoSkip: true } },
-                y: { ticks: { color: "#e5e7eb", precision: 0 } }
+                x: {
+                    ticks: { color: "#e5e7eb", maxRotation: 0, autoSkip: true }
+                },
+                y: {
+                    ticks: { color: "#e5e7eb", precision: 0 }
+                }
             }
         }
     });
 }
+
 
 // --- Утилиты ---
 
@@ -1798,7 +2032,12 @@ function renderHeatmap() {
         return;
     }
 
-    const daysCount = 35; // последние 35 дней
+    const daysCount = heatmapDaysSelect
+        ? (parseInt(heatmapDaysSelect.value, 10) || 35)
+        : 35;
+
+    const mode = heatmapModeSelect ? heatmapModeSelect.value : "created"; // created | closed
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -1811,7 +2050,8 @@ function renderHeatmap() {
 
     const countsByKey = {};
     incidents.forEach(inc => {
-        const d = toDate(inc.created);
+        const rawDate = mode === "closed" ? inc.closed : inc.created;
+        const d = toDate(rawDate);
         if (!d) return;
         d.setHours(0, 0, 0, 0);
         const key = d.toISOString().slice(0, 10);
@@ -1826,7 +2066,8 @@ function renderHeatmap() {
     });
 
     if (maxCount === 0) {
-        container.textContent = "За последние 35 дней инцидентов не было.";
+        container.textContent =
+            `За последние ${daysCount} дней (по выбранному типу даты) инцидентов не было.`;
         return;
     }
 
@@ -1844,11 +2085,130 @@ function renderHeatmap() {
         const cell = document.createElement("div");
         cell.className = "heatmap-cell heat-lvl-" + lvl;
         cell.title =
-            d.toLocaleDateString("ru-RU") +
-            "\\nИнцидентов: " + c;
+            d.toLocaleDateString("ru-RU") + "\nИнцидентов: " + c;
 
         container.appendChild(cell);
     });
+}
+
+function renderCalendar() {
+    if (!calendarDays || !calendarTitle) return;
+
+    const year = calendarCurrentDate.getFullYear();
+    const month = calendarCurrentDate.getMonth();
+
+    // Set title
+    const monthNames = [
+        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    ];
+    calendarTitle.textContent = `${monthNames[month]} ${year}`;
+
+    // Clear previous days
+    calendarDays.innerHTML = "";
+
+    // Get first and last day of month
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDate = new Date(firstDay);
+    startDate.setDate(startDate.getDate() - firstDay.getDay() + 1); // Start from Monday
+
+    const endDate = new Date(lastDay);
+    endDate.setDate(endDate.getDate() + (7 - lastDay.getDay())); // End on Sunday
+
+    // Get incidents for this month
+    const monthIncidents = state.incidents.filter(inc => {
+        const incDate = toDate(inc.created);
+        if (!incDate) return false;
+        return incDate.getFullYear() === year && incDate.getMonth() === month;
+    });
+
+    // Group incidents by day
+    const incidentsByDay = {};
+    monthIncidents.forEach(inc => {
+        const incDate = toDate(inc.created);
+        if (!incDate) return;
+        const dayKey = incDate.toISOString().slice(0, 10);
+        if (!incidentsByDay[dayKey]) incidentsByDay[dayKey] = [];
+        incidentsByDay[dayKey].push(inc);
+    });
+
+    // Generate calendar days
+    const currentDate = new Date(startDate);
+    while (currentDate <= endDate) {
+        const dayDiv = document.createElement("div");
+        dayDiv.className = "calendar-day";
+
+        const dayNumber = currentDate.getDate();
+        const isCurrentMonth = currentDate.getMonth() === month;
+        const isToday = currentDate.toDateString() === new Date().toDateString();
+        const dayKey = currentDate.toISOString().slice(0, 10);
+        const dayIncidents = incidentsByDay[dayKey] || [];
+
+        if (!isCurrentMonth) {
+            dayDiv.classList.add("calendar-day-other-month");
+        }
+        if (isToday) {
+            dayDiv.classList.add("calendar-day-today");
+        }
+        if (dayIncidents.length > 0) {
+            dayDiv.classList.add("calendar-day-has-incidents");
+        }
+
+        // Day number
+        const dayNumberDiv = document.createElement("div");
+        dayNumberDiv.className = "calendar-day-number";
+        dayNumberDiv.textContent = dayNumber;
+        dayDiv.appendChild(dayNumberDiv);
+
+        // Incidents
+        if (dayIncidents.length > 0) {
+            const incidentsDiv = document.createElement("div");
+            incidentsDiv.className = "calendar-incidents";
+
+            const maxVisible = 3;
+            const visibleIncidents = dayIncidents.slice(0, maxVisible);
+
+            visibleIncidents.forEach(inc => {
+                const incDiv = document.createElement("div");
+                incDiv.className = "calendar-incident";
+                incDiv.textContent = inc.summary || "Без названия";
+                incDiv.title = inc.summary || "Без названия";
+                incDiv.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openIncidentModal(inc.id);
+                });
+                incidentsDiv.appendChild(incDiv);
+            });
+
+            if (dayIncidents.length > maxVisible) {
+                const moreDiv = document.createElement("div");
+                moreDiv.className = "calendar-incident-more";
+                moreDiv.textContent = `+${dayIncidents.length - maxVisible} ещё`;
+                incidentsDiv.appendChild(moreDiv);
+            }
+
+            dayDiv.appendChild(incidentsDiv);
+        }
+
+        // Click to create new incident on this day
+        dayDiv.addEventListener("click", () => {
+            if (isCurrentMonth) {
+                // Pre-fill the incident creation date
+                const incidentModal = document.getElementById("incidentModal");
+                const createdInput = document.getElementById("incidentCreated");
+                if (incidentModal && createdInput) {
+                    const selectedDate = new Date(currentDate);
+                    selectedDate.setHours(new Date().getHours(), new Date().getMinutes());
+                    createdInput.value = selectedDate.toISOString().slice(0, 16);
+                }
+                openIncidentModal();
+            }
+        });
+
+        calendarDays.appendChild(dayDiv);
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
 }
 function downloadTextFile(filename, content, mime = "text/plain") {
     const blob = new Blob([content], { type: mime + ";charset=utf-8" });

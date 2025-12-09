@@ -70,6 +70,12 @@
         </div>
 
         <div class="nav-group">
+            <button class="nav-btn nav-btn-main" data-view="calendarView">
+                Календарь
+            </button>
+        </div>
+
+        <div class="nav-group">
             <button class="nav-btn nav-btn-main" data-view="clientsView">
                 Клиенты
             </button>
@@ -222,6 +228,42 @@
                 </div>
             </section>
 
+            <!-- КАЛЕНДАРЬ -->
+            <section id="calendarView" class="view">
+                <div class="view-header">
+                    <h2>Календарь инцидентов</h2>
+                    <button id="btnNewIncidentFromCalendar" class="primary-btn">+ Новый инцидент</button>
+                </div>
+
+                <div class="calendar-controls">
+                    <button id="btnPrevMonth" class="ghost-btn small">◀ Предыдущий</button>
+                    <h3 id="calendarTitle">Месяц Год</h3>
+                    <button id="btnNextMonth" class="ghost-btn small">Следующий ▶</button>
+                </div>
+
+                <div class="calendar-grid">
+                    <div class="calendar-weekdays">
+                        <div>Пн</div>
+                        <div>Вт</div>
+                        <div>Ср</div>
+                        <div>Чт</div>
+                        <div>Пт</div>
+                        <div>Сб</div>
+                        <div>Вс</div>
+                    </div>
+                    <div id="calendarDays" class="calendar-days"></div>
+                </div>
+
+                <div class="calendar-legend">
+                    <span class="legend-item">
+                        <span class="legend-dot incident-dot"></span> Инциденты
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-dot today-dot"></span> Сегодня
+                    </span>
+                </div>
+            </section>
+
             <!-- КЛИЕНТЫ -->
             <section id="clientsView" class="view">
                 <div class="view-header">
@@ -279,6 +321,26 @@
         <div class="charts">
             <div class="chart-card">
                 <h3>Инциденты по типам</h3>
+                <div class="filters-row small">
+    <div class="form-group">
+        <label for="typeChartMode">Показатель:</label>
+        <select id="typeChartMode">
+            <option value="count">Количество инцидентов</option>
+            <option value="sla">Процент нарушений SLA по типам</option>
+        </select>
+    </div>
+</div>
+<div class="filters-row small">
+    <div class="form-group">
+        <label for="slaChartMode">Разрез:</label>
+        <select id="slaChartMode">
+            <option value="total">Общий итог</option>
+            <option value="priority">По приоритетам</option>
+            <option value="channel">По каналам</option>
+        </select>
+    </div>
+</div>
+
                 <canvas id="chartByType"></canvas>
                 <div class="empty-placeholder" id="chartTypeEmpty">
                     Недостаточно данных для построения диаграммы.
@@ -293,15 +355,42 @@
             </div>
         </div>
 
-        <div class="charts" style="margin-top:12px;">
-            <div class="chart-card">
-                <h3>Динамика инцидентов (последние 30 дней)</h3>
-                <canvas id="chartTrend"></canvas>
-                <div class="empty-placeholder" id="chartTrendEmpty">
-                    Недостаточно данных для построения тренда.
-                </div>
+   <div class="charts" style="margin-top:12px;">
+    <div class="chart-card">
+        <h3>Динамика инцидентов</h3>
+
+        <div class="filters-row small">
+            <div class="form-group">
+                <label for="trendPeriod">Период:</label>
+                <select id="trendPeriod">
+                    <option value="7">7 дней</option>
+                    <option value="30" selected>30 дней</option>
+                    <option value="90">90 дней</option>
+                    <option value="180">6 месяцев</option>
+                    <option value="365">1 год</option>
+                    <option value="custom">Произвольный диапазон</option>
+                </select>
             </div>
+            <div class="form-group" id="trendFromGroup" style="display:none;">
+                <label for="trendFrom">С даты:</label>
+                <input type="date" id="trendFrom">
+            </div>
+            <div class="form-group" id="trendToGroup" style="display:none;">
+                <label for="trendTo">По дату:</label>
+                <input type="date" id="trendTo">
+            </div>
+            <button id="btnTrendApply" type="button" class="ghost-btn small">
+                Обновить
+            </button>
         </div>
+
+        <canvas id="chartTrend"></canvas>
+        <div class="empty-placeholder" id="chartTrendEmpty">
+            Недостаточно данных для построения тренда.
+        </div>
+    </div>
+</div>
+
 
         <div class="calendar-layout">
             <div class="calendar-card">
@@ -322,6 +411,23 @@
 
             <div class="calendar-card">
                 <h3>Heatmap активности (последние 35 дней)</h3>
+                <div class="filters-row small">
+    <div class="form-group">
+        <label for="heatmapDays">Период:</label>
+        <select id="heatmapDays">
+            <option value="14">14 дней</option>
+            <option value="35" selected>35 дней</option>
+            <option value="90">90 дней</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="heatmapMode">Дата:</label>
+        <select id="heatmapMode">
+            <option value="created">По дате создания</option>
+            <option value="closed">По дате закрытия</option>
+        </select>
+    </div>
+</div>
                 <div id="heatmapGrid" class="heatmap-grid"></div>
                 <small class="hint-line">
                     Интенсивность цвета соответствует количеству инцидентов за день.
